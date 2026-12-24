@@ -128,7 +128,7 @@ function nowCard() { if (!trip || mday !== -left) return -1; const t = hm(), n =
 const left0 = i => { const b = $("#cards"), c = b.children[i + 1]; return c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2 };
 function card(i, jump) { i = Math.max(-1, Math.min(cur.length, i)); const quick = jump || calm.matches; want = i; pick(i); $("#cards").scrollTo({ left: left0(i), behavior: quick ? "instant" : "smooth" }); clearTimeout(card.t); card.t = setTimeout(() => want = null, quick ? 60 : 900) }
 function pick(i) {
-  if (i === at) return; const held = $("#cards").contains(document.activeElement) || (document.activeElement === $("#mnext") && i >= cur.length) || (document.activeElement === $("#mprev") && i < 0), fresh = at < -1; at = i; const stop = Math.min(i, cur.length - 1); if (model && (stop >= 0 || i < 0)) model.go(stop);
+  if (i === at) return; const held = $("#cards").contains(document.activeElement) || (document.activeElement === $("#mnext") && i >= cur.length) || (i < 0 && [$("#mprev"), $("#mplay")].includes(document.activeElement)), fresh = at < -1; at = i; const stop = Math.min(i, cur.length - 1); if (model && (stop >= 0 || i < 0)) model.go(stop);
   [...$("#cards").children].forEach((c, n) => { const on = n === i + 1; c.classList.toggle("on", on); c.inert = !on; on && i >= 0 && i < cur.length ? c.setAttribute("aria-current", "step") : c.removeAttribute("aria-current") });
   [...$("#seg").children].forEach((s, n) => s.classList.toggle("on", n <= i)); $("#mprev").disabled = i < 0; $("#mnext").disabled = i >= cur.length;
   $("#dock").classList.toggle("first", i < 0); const c = $("#cards").children[i + 1]; if (held) { c.tabIndex = -1; c.focus({ preventScroll: true }) }
