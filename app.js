@@ -10,6 +10,14 @@ const credit = k => `<a class="cr" href="#credits">사진 ${PHOTOS[k][2]}</a>`;
 const HEAD = { "0": ["", "온나손", "manza"], "0alt": ["늦은 도착, 온나손으로", "온나손", "resort"], "1": ["", "푸른 동굴", "reef"], "1rain": ["바닷속 창문과 류큐무라", "부세나", "window"], "2": ["", "츄라우미", "whale"], "2rain": ["츄라우미와 파인애플", "츄라우미", "whale"],
   "3": ["", "나하", "american"], "3rain": ["쇼핑몰과 나하의 시장", "나하", "mall"], "3shuri": ["슈리성과 나하의 밤", "슈리성", "shuri"], "4": ["", "슈리성", "shuri"], "4alt": ["아침에 귀국", "귀국", "plane"] };
 const headOf = (d, w) => { const h = HEAD[d === 3 && wxOf[4] === "alt" ? "3shuri" : d + (w === "sun" ? "" : w)] || HEAD[d]; return [h[0] || DAYS[d].t, h[1], h[2]] };
+/* 둘째 날과 셋째 날을 통째로 바꾼다. 저녁 식당은 요일과 예약이 걸려 있어 날짜에 그대로 둔다 */
+const swapped = !!store.get("okinawa-swap");
+if (swapped) {
+  const [a, b] = [DAYS[1], DAYS[2]], da = a.d; a.d = b.d; b.d = da; DAYS[1] = b; DAYS[2] = a;
+  for (const k of ["", "rain"]) [HEAD["1" + k], HEAD["2" + k]] = [HEAD["2" + k], HEAD["1" + k]];
+  for (const k of Object.keys(EAT)) { const [d, t] = [k[0], k.slice(2)]; if ("12".includes(d) && t !== "저녁") { EAT[(d === "1" ? 2 : 1) + "-" + t] = EAT[k]; delete EAT[k] } }
+}
+const MORE = { "나하공항 도착": ["move/arrive", "차를 받기까지 순서"], "렌터카 인수": ["move/arrive", "차를 받기까지 순서"], "온나손으로 이동": ["move/toll", "요금소 지나는 법과 좌측통행"], "주유와 렌터카 반납": ["move/fuel", "주유하는 법"], "돈키호테 국제거리점": ["eat/donki", "살 것과 세금 환급"], "나하공항": ["eat/refund", "세금 환급 받는 순서"] };
 /* 큰 사진을 못 받으면 작은 사진으로, 그것도 안 되면 잠시 뒤 한 번 더 */
 document.addEventListener("error", e => { const i = e.target; if (i.tagName !== "IMG" || i.dataset.t === "2") return; const s = i.getAttribute("src"); if (!i.dataset.t) { i.dataset.t = "1"; i.removeAttribute("srcset"); i.src = s + "&s" } else { i.dataset.t = "2"; setTimeout(() => i.src = s.replace("&s", ""), 4000) } }, true);
 
@@ -25,7 +33,7 @@ function stopsOf(d, w) {
   let l = DAYS[d][w] || DAYS[d].sun; const put = (a, cut) => l.filter(s => !cut.includes(s[1])).concat(a).sort((x, y) => x[0] < y[0] ? -1 : 1);
   const get = (d, t) => DAYS[d].sun.find(s => s[1] === t);
   if (d === 1 && w === "sun" && wxOf[0] === "alt") l = put([get(0, "만자모 노을"), ["19:45", "저녁", "노을을 보고 갑니다. 늦은 시간이니 예약해 두세요."]], ["리조트 해변", "저녁"]);
-  if (d === 3 && wxOf[4] === "alt") { const s = get(4, "슈리성"); l = put([["14:45", "나하 호텔 체크인", "짐만 맡기고 바로 나섭니다."], ["15:45", ...s.slice(1)], ["17:45", "국제거리", "걸어서 다닙니다. 선물은 여기서 한 번에 삽니다.", "国際通り 那覇"], ["18:30", "마키시 공설시장", "1층에서 고른 생선을 2층 식당에서 요리해 줍니다. 가게마다 일찍 닫으니 먼저 물어봅니다.", "第一牧志公設市場"]], ["나하 호텔 체크인", "국제거리", "마키시 공설시장", "헤이와도리와 마키시 공설시장", "돈키호테 국제거리점"]); l.push(["20:00", ...DAYS[3].sun.find(s => s[1] === "돈키호테 국제거리점").slice(1)]) }
+  if (d === 3 && wxOf[4] === "alt") { const s = get(4, "슈리성"); l = put([["14:45", "나하 호텔 체크인", "짐만 맡기고 바로 나섭니다."], ["15:45", ...s.slice(1)], ["17:45", "국제거리", "걸어서 다닙니다. 그릇과 옷, 잡화를 구경합니다. 과자 선물은 이따 돈키호테에서 삽니다.", "国際通り 那覇"], ["18:30", "마키시 공설시장", "1층에서 고른 생선을 2층 식당에서 요리해 줍니다. 가게마다 일찍 닫으니 먼저 물어봅니다.", "第一牧志公設市場"]], ["나하 호텔 체크인", "국제거리", "마키시 공설시장", "헤이와도리와 마키시 공설시장", "돈키호테 국제거리점"]); l.push(["20:00", ...DAYS[3].sun.find(s => s[1] === "돈키호테 국제거리점").slice(1)]) }
   return l;
 }
 function today() {
@@ -60,7 +68,7 @@ foods();
 let eday = 0;
 const gmap = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, yen = n => n.toLocaleString() + "엔", man = n => { const w = Math.round(n * 8.2 / 1000) / 10; return w + "만 원" };
 const four = p => p[0] === p[1] ? `${yen(p[0])} (약 ${man(p[0])})` : `${p[0].toLocaleString()}~${yen(p[1])} (약 ${man(p[0]).replace(" 원", "")}~${man(p[1])})`;
-const shop = k => { const s = SHOPS[k]; return `<p class="sub">${s.t}</p><p>${s.w}</p>${s.m ? `<table class="menu"><tbody>${s.m.map(m => `<tr><td>${m[0]}<small lang="ja">${m[1]}</small></td><td>${m[2] ? yen(m[2]) : ""}</td></tr>`).join("")}</tbody></table>` : ""}${s.p ? `<p class="four"><b>네 명 ${four(s.p)}</b><span>${s.o}</span></p><p class="base">${s.b}</p>` : ""}<div class="links"><a target="_blank" rel="noopener" href="${gmap(s.j)}">지도 열기</a></div>` };
+const shop = k => { const s = SHOPS[k]; return `<p class="sub">${s.t}</p><p>${s.w}</p>${s.m ? `<table class="menu"><tbody>${s.m.map(m => `<tr><td>${m[0]}<small lang="ja">${m[1]}</small></td><td>${m[2] ? yen(m[2]) : ""}</td></tr>`).join("")}</tbody></table>` : ""}${s.p ? `<p class="four"><b>네 명 ${four(s.p)}</b><span>${s.o}</span></p><p class="base">${s.b}</p>` : ""}<div class="links">${s.r ? `<a target="_blank" rel="noopener" href="${s.r}">예약하기</a>` : ""}<a target="_blank" rel="noopener" href="${gmap(s.j)}">지도 열기</a></div>` };
 const mealsOf = d => stopsOf(d, wxOf[d] || "sun").filter(s => EAT[d + "-" + s[1]]);
 function eat() {
   document.querySelectorAll("[data-e]").forEach(b => b.setAttribute("aria-pressed", b.dataset.e == eday));
@@ -77,15 +85,16 @@ function plan() {
   const d = DAYS[day], [title, , b] = headOf(day, wx);
   $("#dayban").querySelectorAll("img,.cr").forEach(e => e.remove()); $("#dayban").insertAdjacentHTML("afterbegin", img(b, "100vw") + credit(b));
   $("#daytitle").textContent = title; $("#dayintro").textContent = (d.intro || {})[wx] || (day === 3 && wxOf[4] === "alt" ? "이른 귀국에 맞춰 슈리성을 이날 오후에 넣었습니다. 점심 뒤 2시 전에 나서야 합니다." : d.i);
+  $("#swap").hidden = day !== 1 && day !== 2; $("#swapb").textContent = swapped ? "27일과 28일을 원래대로" : "27일과 28일 바꾸기";
   if (!d[wx]) wx = "sun"; $("#alt").hidden = !d.alt; $("#alt").textContent = d.altName || "";
   const list = stopsOf(day, wx), live = trip && day === -left, t = hm(), cur = live ? list.filter(s => s[0] <= t).length - 1 : -2;
-  $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}" id="s${i}" style="--a:${skyAt(hr(s[0]))};--b:${skyAt(hr((list[i + 1] || s)[0]))}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map((k, n) => { const e = SHOPS[k], m = (e.m || [])[0]; return `<li><b>${n ? "" : "추천 "}${e.n}</b> ${e.t}${m ? `<br>${m[0]}${m[2] ? " " + yen(m[2]) : ""}` : ""}${e.p ? `, 네 명 ${e.p[0] === e.p[1] ? yen(e.p[0]) : e.p[0].toLocaleString() + "~" + yen(e.p[1])}` : ""}</li>` }).join("")}</ul><div class="links"><a href="#eat/${day}">메뉴와 가격 보기</a></div>` : ""}${s[1].startsWith("돈키호테") ? `<div class="links"><a href="#eat/donki">살 것과 세금 환급</a></div>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
+  $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}" id="s${i}" style="--a:${skyAt(hr(s[0]))};--b:${skyAt(hr((list[i + 1] || s)[0]))}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map((k, n) => { const e = SHOPS[k], m = (e.m || [])[0]; return `<li><b>${n ? "" : "추천 "}${e.n}</b> ${e.t}${m ? `<br>${m[0]}${m[2] ? " " + yen(m[2]) : ""}` : ""}${e.p ? `, 네 명 ${e.p[0] === e.p[1] ? yen(e.p[0]) : e.p[0].toLocaleString() + "~" + yen(e.p[1])}` : ""}</li>` }).join("")}</ul><div class="links"><a href="#eat/${day}">메뉴와 가격 보기</a></div>` : ""}${MORE[s[1]] ? `<div class="links"><a href="#${MORE[s[1]][0]}">${MORE[s[1]][1]}</a></div>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
   document.querySelectorAll("[data-day]").forEach(b => b.setAttribute("aria-pressed", b.dataset.day == day));
   $("#sun").setAttribute("aria-pressed", wx == "sun"); $("#rain").setAttribute("aria-pressed", wx == "rain"); $("#alt").setAttribute("aria-pressed", wx == "alt");
 }
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s), g = q("[data-go]"), b = q("[data-day]"), p = q("[data-p]"), f = q("[data-f]"), m = q("[data-m]"), ed = q("[data-e]");
-  if (ed) { eday = +ed.dataset.e; history.replaceState(null, "", "#eat/" + eday); eat() }
+  if (ed) { eday = +ed.dataset.e; history.replaceState(null, "", "#eat/" + eday); eat(); if ($("#meals").getBoundingClientRect().top < 100) $("#meals").scrollIntoView() }
   const jp = q("[data-j]"); if (jp) [...document.querySelectorAll("#v-prep h2")].find(x => x.textContent === jp.dataset.j).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   if (g) location.hash = "plan/" + g.dataset.go;
   if (b) location.hash = `plan/${b.dataset.day}/${wxOf[b.dataset.day] || "sun"}`;
@@ -94,6 +103,8 @@ document.addEventListener("click", e => {
   if (m) { stopPlay(); mday = +m.dataset.m; ride(); if (m.classList.contains("go")) { const c = $("#cards").children[0]; c.tabIndex = -1; c.focus({ preventScroll: true }) } }
 });
 for (const w of ["sun", "rain", "alt"]) $("#" + w).onclick = () => { wxOf[day] = w; store.set("okinawa-wx", wxOf); history.replaceState(null, "", `#plan/${day}/${w}`); wx = w; plan(); today() }; $("#dc").onclick = () => $("#dlg").close();
+
+$("#swapb").onclick = () => { store.set("okinawa-swap", !swapped); location.reload() };
 
 /* 준비 목록 */
 const nextUp = () => { if (trip) return; const c = CHECKS.find(c => !done[c[1]]); $("#next").hidden = left < 0; $("#next").innerHTML = c ? `<span>다음 할 일</span> ${c[1]}` : "준비 끝, 떠날 일만 남았습니다" };
@@ -121,7 +132,7 @@ $("#save").onclick = async () => {
 /* 섬 모형 */
 const NAME = { airport: "나하공항", rent: "렌터카", resort: "온나손", manza: "만자모", mall: "이온몰", maeda: "마에다곶", yachi: "야치문노사토", busena: "부세나", nago: "나고", mura: "류큐무라", churaumi: "츄라우미", bise: "비세", motobu: "모토부", kouri: "고우리대교", pine: "파인애플 파크", chatan: "차탄", naha: "나하", shuri: "슈리성" };
 const spotOf = (i, t) => SPOT[t] ? SPOT[t][0] : t === "체크아웃" ? (i === 4 ? "naha" : "resort") : t === "샤워와 점심" ? "maeda" : "resort";
-const rides = i => { const a = stopsOf(i, wxOf[i] || "sun").map(s => { const k = spotOf(i, s[1]); return { k, name: NAME[k], time: s[0], s } }); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
+const rides = i => { const a = stopsOf(i, wxOf[i] || "sun").map(s => { const k = spotOf(i, s[1]); return { k, name: NAME[k], time: s[0], s } }); const st = [null, "resort", "resort", null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
 const kst = c => c.time === "출발" ? 8 : hr(c.time), calm = matchMedia("(prefers-reduced-motion: reduce)");
 let cur = [], at = -1, want = null, timer = 0;
 const wd = d => `5월 ${d.d.slice(2, 4)}일 ${d.d.slice(-1)}요일`, plink = (d, s) => { const l = stopsOf(d, wxOf[d] || "sun"), i = l.findIndex(x => x[0] === s[0] && x[1] === s[1]); return `#plan/${d}/${wxOf[d] || "sun"}${i < 0 ? "" : "/" + i}` };
@@ -176,7 +187,7 @@ function route() {
   if (v === "eat") { eday = DAYS[n] ? +n : trip ? -left : eday; eat() }
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id == "v-" + v)); document.body.classList.toggle("athome", v === "home");
   document.querySelectorAll("nav a").forEach(a => { const on = a.hash == "#" + v; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current") }); scrollTo(0, 0);
-  if (v === "home") { ride(at < 0 ? -1 : Math.min(at, rides(mday).length - 1)); requestAnimationFrame(island) } else { stopPlay(); if (v === "plan" && k) $("#s" + k)?.scrollIntoView(); if (v === "eat" && n === "donki") $("#donki").scrollIntoView() }
+  if (v === "home") { ride(at < 0 ? -1 : Math.min(at, rides(mday).length - 1)); requestAnimationFrame(island) } else { stopPlay(); if (v === "plan" && k) $("#s" + k)?.scrollIntoView(); if ((v === "eat" || v === "move") && n && isNaN(n)) document.getElementById(n)?.scrollIntoView() }
 }
 let shown = nowCard(); addEventListener("hashchange", route); plan(); prog(); route();
 setInterval(() => { const d = left, n = shown; today(); if (d !== left && trip) { day = mday = -left; ride(nowCard()) } else { mark(); if (at === n && !timer && nowCard() !== n && $("#v-home").classList.contains("on") && !$("#cards").contains(document.activeElement)) card(nowCard()) } shown = nowCard(); if (trip && $("#v-plan").classList.contains("on")) plan() }, 6e4);
