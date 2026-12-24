@@ -75,7 +75,7 @@ document.addEventListener("click", e => {
   if (b) location.hash = `plan/${b.dataset.day}/${wxOf[b.dataset.day] || "sun"}`;
   if (p) { const x = PHRASES[p.dataset.p]; $("#dk").textContent = x[0]; $("#dj").textContent = x[1]; $("#dlg").showModal() }
   if (f) { const k = FOODS[f.dataset.f][0]; ate[k] = !ate[k]; store.set("okinawa-ate", ate); f.setAttribute("aria-pressed", ate[k]); count() }
-  if (m) { stopPlay(); mday = +m.dataset.m; ride() }
+  if (m) { stopPlay(); mday = +m.dataset.m; ride(); if (m.classList.contains("go")) { const c = $("#cards").children[0]; c.tabIndex = -1; c.focus({ preventScroll: true }) } }
 });
 for (const w of ["sun", "rain", "alt"]) $("#" + w).onclick = () => { wxOf[day] = w; store.set("okinawa-wx", wxOf); history.replaceState(null, "", `#plan/${day}/${w}`); wx = w; plan(); today() }; $("#dc").onclick = () => $("#dlg").close();
 
@@ -104,33 +104,39 @@ $("#save").onclick = async () => {
 
 /* 섬 모형 */
 const NAME = { airport: "나하공항", rent: "렌터카", resort: "온나손", manza: "만자모", mall: "이온몰", maeda: "마에다곶", yachi: "야치문노사토", busena: "부세나", nago: "나고", mura: "류큐무라", churaumi: "츄라우미", bise: "비세", motobu: "모토부", kouri: "고우리대교", pine: "파인애플 파크", chatan: "차탄", naha: "나하", shuri: "슈리성" };
-const rides = i => { const a = stopsOf(i, wxOf[i] || "sun").filter(s => SPOT[s[1]]).map(s => ({ k: SPOT[s[1]][0], name: NAME[SPOT[s[1]][0]], time: s[0], s })); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
+const spotOf = (i, t) => SPOT[t] ? SPOT[t][0] : t === "체크아웃" ? (i === 4 ? "naha" : "resort") : t === "샤워와 점심" ? "maeda" : "resort";
+const rides = i => { const a = stopsOf(i, wxOf[i] || "sun").map(s => { const k = spotOf(i, s[1]); return { k, name: NAME[k], time: s[0], s } }); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
 const kst = c => c.time === "출발" ? 8 : hr(c.time), calm = matchMedia("(prefers-reduced-motion: reduce)");
 let cur = [], at = -1, want = null, timer = 0;
 const wd = d => `5월 ${d.d.slice(2, 4)}일 ${d.d.slice(-1)}요일`, plink = (d, s) => { const l = stopsOf(d, wxOf[d] || "sun"), i = l.findIndex(x => x[0] === s[0] && x[1] === s[1]); return `#plan/${d}/${wxOf[d] || "sun"}${i < 0 ? "" : "/" + i}` };
 function ride(to = -1) {
   const d = DAYS[mday], w = wxOf[mday] || "sun", [title, , ph] = headOf(mday, w), end = mday === 4; cur = rides(mday); cur.forEach(c => c.h = kst(c));
   document.querySelectorAll("#mtabs [data-m]").forEach((b, i) => { b.setAttribute("aria-pressed", i === mday); b.setAttribute("aria-label", `${wd(DAYS[i])}, ${headOf(i, wxOf[i] || "sun")[0]}`) });
-  const first = cur.find(c => c.time !== "출발"), last = cur[cur.length - 1], live = trip && mday === -left, t = hm(), now = live ? cur.filter(c => c.time !== "출발" && c.time <= t).length - 1 + (cur[0].time === "출발") : -9;
-  $("#cards").innerHTML = `<article class="card cover">${img(ph, "420px", 1)}<div><p>${wd(d)}${w === "alt" ? ", " + d.altName : ""}</p><h2>${title}</h2><p>${first.time}~${last.time}, ${cur.length}곳</p><p class="act"><button class="go" id="start">출발</button><a href="#plan/${mday}/${w}">시간표</a></p></div><a class="pc" href="#credits">사진 출처</a><button class="wxb" id="wxb">${icon(w === "rain" ? "sun" : "rain")}${w === "rain" ? "맑으면?" : "비 오면?"}</button></article>`
-    + cur.map((c, i) => { const p = (SPOT[c.s[1]] || [])[1], eat = EAT[mday + "-" + c.s[1]], s = c.s[2] || "아침을 먹고 짐을 챙겨 나섭니다."; return `<article class="card${p ? "" : " np"}">${p ? img(p, "130px") : ""}<div><p class="tm"><i style="background:${skyAt(c.h)}"></i>${c.time}${i === now ? " <em>지금</em>" : live && i === now + 1 ? " <em>다음</em>" : ""}</p><h2>${c.s[1]}</h2><p class="ds">${s}</p><p class="lk">${c.s[3] ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.s[3])}">길 찾기</a>` : ""}<a href="${plink(mday, c.s)}">${eat ? `식당 ${eat.length}곳 보기` : "자세히"}</a></p></div></article>` }).join("")
+  const first = cur.find(c => c.time !== "출발"), last = cur[cur.length - 1], plans = cur.filter(c => c.time !== "출발").length;
+  $("#cards").innerHTML = `<article class="card cover">${img(ph, "420px", 1)}<div><p>${wd(d)}${w === "alt" ? ", " + d.altName : ""}</p><h2>${title}</h2><p>${first.time}~${last.time}, 일정 ${plans}개</p><p class="act"><button class="go" id="start">출발</button><a href="#plan/${mday}/${w}">시간표</a></p></div><a class="pc" href="#credits">사진 출처</a>${w === "alt" ? "" : `<button class="wxb" id="wxb">${icon(w === "rain" ? "sun" : "rain")}${w === "rain" ? "맑으면?" : "비 오면?"}</button>`}</article>`
+    + cur.map((c, i) => { const p = (SPOT[c.s[1]] || [])[1], eat = EAT[mday + "-" + c.s[1]], s = c.s[2] || "아침을 먹고 짐을 챙겨 나섭니다."; return `<article class="card${p ? "" : " np"}">${p ? img(p, "130px") : ""}<div><p class="tm"><i style="background:${skyAt(c.h)}"></i>${c.time}<em></em></p><h2>${c.s[1]}</h2><p class="ds">${s}</p><p class="lk">${c.s[3] ? `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.s[3])}">길 찾기</a>` : ""}<a href="${plink(mday, c.s)}">${eat ? `식당 ${eat.length}곳 보기` : "자세히"}</a></p></div></article>` }).join("")
     + `<article class="card cover">${img(end ? "hero" : headOf(mday + 1, wxOf[mday + 1] || "sun")[2], "420px")}<div><p>${end ? "여행 끝" : "내일은"}</p><h2>${end ? "집으로 돌아갑니다" : headOf(mday + 1, wxOf[mday + 1] || "sun")[0]}</h2><p class="act"><button class="go" data-m="${end ? 0 : mday + 1}">${end ? "첫날부터 다시 보기" : DAYS[mday + 1].d.slice(2, 4) + "일로 넘어가기"}</button></p></div></article>`;
   $("#back").innerHTML = img(ph, "100vw"); $("#seg").innerHTML = cur.map(c => `<i style="--c:${skyAt(c.h)}"></i>`).join("");
-  $("#start").onclick = () => play(); $("#wxb").onclick = () => { wxOf[mday] = w === "rain" ? "sun" : "rain"; store.set("okinawa-wx", wxOf); today(); ride() };
-  if (model) { model.size(); model.setDay(cur, ["in", "", "", "", "out"][mday], w === "rain") }
+  $("#start").onclick = () => { play(); $("#mplay").focus({ preventScroll: true }) }; if (w !== "alt") $("#wxb").onclick = () => { wxOf[mday] = w === "rain" ? "sun" : "rain"; store.set("okinawa-wx", wxOf); today(); ride(); $("#wxb").focus({ preventScroll: true }) };
+  mark(); if (model) { model.size(); model.setDay(cur, ["in", "", "", "", "out"][mday], w === "rain") }
   at = -2; want = null; $("#cards").scrollTo({ left: 0, behavior: "instant" }); pick(-1); if (to >= 0) card(to, true);
 }
+/* 여행 중이면 지금과 다음 일정에 표시한다 */
+function mark() { const n = nowCard(); document.querySelectorAll(".card .tm em").forEach((e, i) => { const live = trip && mday === -left, t = !live ? "" : i === n ? "지금" : i === (n < 0 && cur[0].time === "출발" ? 1 : n + 1) ? "다음" : ""; e.textContent = t; e.hidden = !t }) }
+function nowCard() { if (!trip || mday !== -left) return -1; const t = hm(), n = cur.filter(c => c.time !== "출발" && c.time <= t).length; return n ? n - 1 + (cur[0].time === "출발") : -1 }
 /* 카드 0번은 하루 표지, 마지막은 다음 날 */
 const left0 = i => { const b = $("#cards"), c = b.children[i + 1]; return c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2 };
 function card(i, jump) { i = Math.max(-1, Math.min(cur.length, i)); const quick = jump || calm.matches; want = i; pick(i); $("#cards").scrollTo({ left: left0(i), behavior: quick ? "instant" : "smooth" }); clearTimeout(card.t); card.t = setTimeout(() => want = null, quick ? 60 : 900) }
 function pick(i) {
-  if (i === at) return; at = i; const stop = Math.min(i, cur.length - 1); if (model && (stop >= 0 || i < 0)) model.go(stop);
+  if (i === at) return; const held = $("#cards").contains(document.activeElement) || (document.activeElement === $("#mnext") && i >= cur.length) || (document.activeElement === $("#mprev") && i < 0), fresh = at < -1; at = i; const stop = Math.min(i, cur.length - 1); if (model && (stop >= 0 || i < 0)) model.go(stop);
   [...$("#cards").children].forEach((c, n) => { const on = n === i + 1; c.classList.toggle("on", on); c.inert = !on; on && i >= 0 && i < cur.length ? c.setAttribute("aria-current", "step") : c.removeAttribute("aria-current") });
   [...$("#seg").children].forEach((s, n) => s.classList.toggle("on", n <= i)); $("#mprev").disabled = i < 0; $("#mnext").disabled = i >= cur.length;
+  $("#dock").classList.toggle("first", i < 0); const c = $("#cards").children[i + 1]; if (held) { c.tabIndex = -1; c.focus({ preventScroll: true }) }
+  if (!fresh) $("#told").textContent = i >= 0 && i < cur.length ? `${cur[i].time} ${cur[i].s[1]}` : c.querySelector("h2").textContent;
   const h = stop < 0 ? 10 : cur[stop].h; $("#isle").classList.toggle("dark", h >= 19 || h < 5);
 }
 $("#cards").addEventListener("scroll", () => { if (want !== null) return; const b = $("#cards"), m = b.scrollLeft; let k = 0, best = 1e9; for (let i = 0; i < b.children.length; i++) { const d = Math.abs(left0(i - 1) - m); if (d < best) { best = d; k = i } } pick(k - 1) }, { passive: true });
-$("#cards").addEventListener("pointerdown", () => { want = null; stopPlay() }); $("#cards").addEventListener("wheel", () => { want = null; stopPlay() }, { passive: true });
+$("#cards").addEventListener("focusin", () => timer && stopPlay()); $("#cards").addEventListener("pointerdown", () => { want = null; stopPlay() }); $("#cards").addEventListener("wheel", () => { want = null; stopPlay() }, { passive: true });
 /* 자동으로 넘기기 */
 const btn = () => { $("#mplay").innerHTML = icon(timer ? "pause" : "play"); $("#mplay").setAttribute("aria-label", timer ? "멈추기" : "하루 이어서 보기") };
 function stopPlay() { clearInterval(timer); timer = 0; btn() }
@@ -139,12 +145,11 @@ $("#mplay").onclick = () => timer ? stopPlay() : play(); $("#mprev").onclick = (
 addEventListener("keydown", e => { if (!$("#v-home").classList.contains("on") || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault(); stopPlay(); card(at + (e.key === "ArrowRight" ? 1 : -1)) });
 addEventListener("resize", () => { if (at >= -1 && $("#v-home").classList.contains("on")) card(at, true) });
 document.addEventListener("visibilitychange", () => document.hidden && stopPlay());
-const nowCard = () => { if (!trip || mday !== -left) return -1; const t = hm(), n = cur.filter(c => c.time !== "출발" && c.time <= t).length; return n ? n - 1 + (cur[0].time === "출발") : -1 };
 ride(); if (trip) card(nowCard(), true);
 let loading = false;
 async function island() {
   if (model || loading) return; loading = true;
-  try { const { mount } = await import("./island.js?v=ffa6c152"); model = mount($("#sea"), $("#pins"), { onPick: i => { stopPlay(); card(i) }, pad: () => ({ t: $(".ttl").offsetHeight + 14, b: $("#dock").offsetHeight + 6 }) }); const k = at; model.setDay(cur, ["in", "", "", "", "out"][mday], wxOf[mday] === "rain"); if (k >= 0) model.go(Math.min(k, cur.length - 1)); $("#isle").classList.add("gl") }
+  try { const { mount } = await import("./island.js?v=8a8cfd76"); model = mount($("#sea"), $("#pins"), { onPick: i => { stopPlay(); card(i) }, pad: () => ({ t: $(".ttl").offsetHeight + 14, b: matchMedia("(max-height:480px) and (orientation:landscape)").matches ? 14 : $("#dock").offsetHeight + 6 }) }); const k = at; model.setDay(cur, ["in", "", "", "", "out"][mday], wxOf[mday] === "rain"); if (k >= 0) model.go(Math.min(k, cur.length - 1)); $("#isle").classList.add("gl") }
   catch (err) { console.warn(err); $("#isle").classList.add("nogl") }
 }
 
@@ -156,6 +161,6 @@ function route() {
   document.querySelectorAll("nav a").forEach(a => { const on = a.hash == "#" + v; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current") }); scrollTo(0, 0);
   if (v === "home") { ride(at < 0 ? -1 : Math.min(at, rides(mday).length - 1)); requestAnimationFrame(island) } else { stopPlay(); if (v === "plan" && k) $("#s" + k)?.scrollIntoView() }
 }
-addEventListener("hashchange", route); plan(); prog(); route();
-setInterval(() => { const d = left; today(); if (d !== left && trip) { day = mday = -left; ride() } if (trip && $("#v-plan").classList.contains("on")) plan() }, 6e4);
+let shown = nowCard(); addEventListener("hashchange", route); plan(); prog(); route();
+setInterval(() => { const d = left, n = shown; today(); if (d !== left && trip) { day = mday = -left; ride(nowCard()) } else { mark(); if (at === n && !timer && nowCard() !== n && $("#v-home").classList.contains("on") && !$("#cards").contains(document.activeElement)) card(nowCard()) } shown = nowCard(); if (trip && $("#v-plan").classList.contains("on")) plan() }, 6e4);
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");

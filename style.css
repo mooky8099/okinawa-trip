@@ -48,10 +48,12 @@ img{display:block;width:100%;height:100%;object-fit:cover;background:var(--shoal
 .wxb svg,.run svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .run{display:flex;align-items:center;gap:6px;width:min(86vw,420px);margin:8px auto 0}.run button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:#fffffff2;display:grid;place-items:center}.run button:disabled{opacity:.45;cursor:default}
 .seg{flex:1;display:flex;gap:4px;padding:0 6px}.seg i{flex:1;height:6px;border-radius:3px;background:#ffffffb8;box-shadow:0 0 0 1px #08323f26}.seg .on{background:var(--c)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.first #mplay,.first #mprev,.tm em[hidden]{display:none}.card:focus-visible{outline-offset:-4px}
 .pin{position:absolute;left:0;top:0;border:0;border-radius:15px;background:#fff;color:var(--ink);height:30px;min-width:30px;padding:0 9px;font-size:15px;font-weight:800;white-space:nowrap;transition:opacity .3s}.pin::after{content:"";position:absolute;inset:-7px}.pin i{font-style:normal}.pin b{display:none}
 .pin.now{background:var(--hib);color:#fff;z-index:2;padding:0 13px}.pin.now b{display:inline;font-weight:700;margin-left:6px}.near .pin:not(.now){opacity:0;pointer-events:none}
 @media(max-width:759px){.athome .top{border:0}.athome .bar{height:0;padding:0}}
 @media(min-width:760px){.card:not(.on){opacity:0}.isle{height:calc(100svh - 55px)}.dock{padding-bottom:20px}.ttl{padding-top:26px}.card{height:180px}.card,.run{width:460px}.cards{padding:0 calc(50% - 230px)}.card{grid-template-columns:140px 1fr}.card:not(.cover)>img{width:140px}}
+@media(max-height:480px) and (orientation:landscape){.isle{min-height:300px}.dock{left:auto;right:0;width:min(54vw,440px);padding:6px 12px}.days5{margin-bottom:6px}.card,.run{width:100%}.cards{padding:0}.run{margin-top:6px}.ttl{left:16px;max-width:44vw;padding-top:10px}.ttl h1{font-size:23px}#sea,#pins{width:calc(100% - min(54vw,440px))}#sea{-webkit-mask:linear-gradient(90deg,#000 82%,#0000);mask:linear-gradient(90deg,#000 82%,#0000)}.days5 button{min-width:48px;padding:0 5px}}
 @media(max-height:660px){.ttl p{display:none}.card{height:170px}.card .ds{-webkit-line-clamp:2}}
 .dates{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line);margin-bottom:18px}
 .dates button{border:0;background:none;padding:6px 4px 12px;text-align:left;border-bottom:3px solid #0000;margin-bottom:-1px;color:var(--sub);line-height:1.3}
