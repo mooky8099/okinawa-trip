@@ -1,4 +1,4 @@
-@font-face{font-family:Pret;src:url(fonts/body.woff2?v=f60b97f6) format("woff2");font-weight:45 920;font-display:swap}
+@font-face{font-family:Pret;src:url(fonts/body.woff2?v=b067ea0a) format("woff2");font-weight:45 920;font-display:swap}
 :root{--ink:#08323f;--sub:#48666f;--sea:#0a7288;--deep:#0b7f97;--shoal:#c9f3eb;--mist:#edf8f7;--hib:#d2234a;--sun:#ffc53d;--line:#cfe2e3;--nav:58px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:80px}

@@ -3,7 +3,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catc
 const ICON = { play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>', left: '<path d="M4 9a9 9 0 1 1 0 7M4 4v5h5"/>', right: '<path d="M20 9a9 9 0 1 0 0 7M20 4v5h-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>' };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const enc = s => encodeURIComponent(s).replace(/[()]/g, c => "%" + c.charCodeAt(0).toString(16));
-const src = (k, w) => { const [d, f] = PHOTOS[k]; return `https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${enc(f)}/${w}px-${enc(f)}` };
+const src = (k, w) => { const [d, f] = PHOTOS[k]; return `https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${enc(f)}/${w}px-${enc(f)}?c=2` }; // c: 예전에 잘못 저장된 사진을 피한다
 const img = (k, sizes, eager) => `<img src="${src(k, 500)}" srcset="${src(k, 500)} 500w, ${src(k, 1280)} 1280w" sizes="${sizes}" alt="${PHOTOS[k][5]}" crossorigin="anonymous" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 const credit = k => `<a class="cr" href="#credits">사진 ${PHOTOS[k][2]}</a>`;
 let day = 0, wx = "sun", model = null, mday = 0, midx = 0;
@@ -12,10 +12,18 @@ let day = 0, wx = "sun", model = null, mday = 0, midx = 0;
 const clock = () => new Date(Date.now() + 9 * 36e5), hm = () => clock().toISOString().slice(11, 16);
 let left, trip;
 const wxOf = store.get("okinawa-wx") || {};
+/* 오후 도착, 이른 귀국을 고르면 밀린 일정이 다른 날에 들어간다 */
+function stopsOf(d, w) {
+  let l = DAYS[d][w] || DAYS[d].sun; const put = (a, cut) => l.filter(s => !cut.includes(s[1])).concat(a).sort((x, y) => x[0] < y[0] ? -1 : 1);
+  const get = (d, t) => DAYS[d].sun.find(s => s[1] === t);
+  if (d === 1 && w === "sun" && wxOf[0] === "alt") l = put([get(0, "만자모 노을"), ["19:45", "저녁", "노을을 보고 갑니다. 늦은 시간이니 예약해 두세요."]], ["리조트 해변", "저녁"]);
+  if (d === 3 && wxOf[4] === "alt") { const s = get(4, "슈리성"); l = put([["14:45", "나하 호텔 체크인", "짐만 맡기고 바로 나섭니다."], ["15:45", ...s.slice(1)], ["17:45", "국제거리", "걸어서 다닙니다. 선물은 여기서 한 번에 삽니다.", "国際通り 那覇"], ["18:30", "마키시 공설시장", "1층에서 고른 생선을 2층 식당에서 요리해 줍니다. 가게마다 일찍 닫으니 먼저 물어봅니다.", "第一牧志公設市場"]], ["나하 호텔 체크인", "국제거리", "마키시 공설시장", "헤이와도리와 마키시 공설시장"]) }
+  return l;
+}
 function today() {
   const n = clock(); left = Math.round((Date.UTC(2027, 4, 26) - Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())) / 864e5); trip = left <= 0 && left >= -4;
   $("#dday").textContent = left > 0 ? `출발까지 ${left}일` : trip ? `여행 ${1 - left}일째` : "다녀왔습니다"; $("#today").hidden = !trip; if (!trip) return;
-  const d = -left, w = wxOf[d] || "sun", l = DAYS[d][w], x = l.find(s => s[0] > hm()), c = l.filter(s => s[0] <= hm()).pop(), m = x && ((+x[0].slice(0, 2) - +hm().slice(0, 2)) * 60 + +x[0].slice(3) - +hm().slice(3));
+  const d = -left, w = wxOf[d] || "sun", l = stopsOf(d, w), x = l.find(s => s[0] > hm()), c = l.filter(s => s[0] <= hm()).pop(), m = x && ((+x[0].slice(0, 2) - +hm().slice(0, 2)) * 60 + +x[0].slice(3) - +hm().slice(3));
   $("#today").innerHTML = `<p>${c ? `지금 ${c[1]}` : "아직 출발 전"}</p>` + (x ? `<b>${x[0]} ${x[1]}</b><p>${m < 60 ? m + "분" : Math.floor(m / 60) + "시간 " + (m % 60 ? m % 60 + "분" : "")} 뒤</p>` : "<b>오늘 일정이 끝났습니다</b>") + `<a href="#plan/${d}/${w}">오늘 일정 보기</a>`;
 }
 today(); if (trip) day = mday = -left;
@@ -48,8 +56,8 @@ function plan() {
   $("#dayban").querySelectorAll("img,.cr").forEach(e => e.remove()); $("#dayban").insertAdjacentHTML("afterbegin", img(b, "100vw") + credit(b));
   $("#daytitle").textContent = d.t; $("#dayintro").textContent = d.i;
   if (!d[wx]) wx = "sun"; $("#alt").hidden = !d.alt; $("#alt").textContent = d.altName || "";
-  const live = trip && day === -left, t = hm(), cur = live ? d[wx].filter(s => s[0] <= t).length - 1 : -2;
-  $("#stops").innerHTML = d[wx].map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map(e => `<li><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e[1])}">${e[0]}</a> ${e[2]}</li>`).join("")}</ul>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
+  const list = stopsOf(day, wx), live = trip && day === -left, t = hm(), cur = live ? list.filter(s => s[0] <= t).length - 1 : -2;
+  $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map(e => `<li><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e[1])}">${e[0]}</a> ${e[2]}</li>`).join("")}</ul>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
   document.querySelectorAll("[data-day]").forEach(b => b.setAttribute("aria-pressed", b.dataset.day == day));
   $("#sun").setAttribute("aria-pressed", wx == "sun"); $("#rain").setAttribute("aria-pressed", wx == "rain"); $("#alt").setAttribute("aria-pressed", wx == "alt");
 }
@@ -63,7 +71,7 @@ document.addEventListener("click", e => {
   if (f) { const k = FOODS[f.dataset.f][0]; ate[k] = !ate[k]; store.set("okinawa-ate", ate); f.setAttribute("aria-pressed", ate[k]); count() }
   if (m) { mday = +m.dataset.m; ride() }
 });
-for (const w of ["sun", "rain", "alt"]) $("#" + w).onclick = () => { wxOf[day] = w; store.set("okinawa-wx", wxOf); history.replaceState(null, "", `#plan/${day}/${w}`); wx = w; plan(); today() }; $("#dc").onclick = () => $("#dlg").close();
+for (const w of ["sun", "rain", "alt"]) $("#" + w).onclick = () => { wxOf[day] = w; store.set("okinawa-wx", wxOf); history.replaceState(null, "", `#plan/${day}/${w}`); wx = w; plan(); today(); ride() }; $("#dc").onclick = () => $("#dlg").close();
 
 /* 준비 목록 */
 const next3 = () => { const a = CHECKS.filter(c => !done[c[1]]).slice(0, 3); $("#nextup").hidden = !a.length || left < 0; $("#next3").innerHTML = a.map(c => `<li><b>${c[0]}</b><a href="#prep">${c[1]}</a></li>`).join("") };
@@ -83,14 +91,14 @@ $("#hotels").innerHTML = HOTELS.map(h => `<article><h3>${h[0]}</h3><p>${h[2]}</p
 $("#tickets").innerHTML = "<thead><tr><th>곳</th><th>어른</th><th>초·중학생</th><th>네 명</th></tr></thead><tbody>" + TICKETS.map(t => { const s = t[1] * 2 + t[2] * 2; return `<tr><td class="w">${t[0]}</td><td>${t[1].toLocaleString()}엔</td><td>${t[2].toLocaleString()}엔</td><td>${s.toLocaleString()}엔<br><small>${won(s).toLocaleString()}원</small></td></tr>` }).join("") + "</tbody>";
 $("#save").onclick = async () => {
   const s = $("#saved"); if (!("caches" in window)) { s.textContent = "이 브라우저는 저장을 지원하지 않습니다."; return }
-  $("#save").disabled = true; const c = await caches.open("photos"), all = Object.keys(PHOTOS); let ok = 0, bad = 0;
-  for (const k of all) { try { const u = src(k, 500); if (!await c.match(u)) { const r = await fetch(u, { mode: "cors" }); if (!r.ok) throw 0; await c.put(u, r) } ok++ } catch (e) { bad++ } s.textContent = `${ok} / ${all.length}장 저장` }
+  $("#save").disabled = true; const c = await caches.open("photos2"), all = Object.keys(PHOTOS); let ok = 0, bad = 0;
+  for (const k of all) { try { const u = src(k, 500); const old = await c.match(u); if (!old || old.type === "opaque") { const r = await fetch(u, { mode: "cors" }); if (!r.ok) throw 0; await c.put(u, r) } ok++ } catch (e) { bad++ } s.textContent = `${ok} / ${all.length}장 저장` }
   s.textContent = bad ? `${bad}장을 저장하지 못했습니다. 와이파이를 확인하고 다시 누르세요.` : `저장했습니다. 사진 ${ok}장과 일정을 인터넷 없이 볼 수 있습니다.`; $("#save").disabled = false;
 };
 
 /* 섬 모형 */
 const NAME = { airport: "나하공항", rent: "렌터카", resort: "온나손", manza: "만자모", mall: "이온몰", maeda: "마에다곶", yachi: "야치문노사토", busena: "부세나", nago: "나고", mura: "류큐무라", churaumi: "츄라우미", bise: "비세", motobu: "모토부", kouri: "고우리대교", pine: "파인애플 파크", chatan: "차탄", naha: "나하", shuri: "슈리성" };
-const rides = i => { const a = DAYS[i].sun.filter(s => SPOT[s[1]]).map(s => ({ k: SPOT[s[1]][0], name: NAME[SPOT[s[1]][0]], time: s[0], s })); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
+const rides = i => { const a = stopsOf(i, "sun").filter(s => SPOT[s[1]]).map(s => ({ k: SPOT[s[1]][0], name: NAME[SPOT[s[1]][0]], time: s[0], s })); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
 let cur = [];
 function ride() { cur = rides(mday); $("#more").href = "#plan/" + mday; document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m == mday)); $("#rtitle").textContent = DAYS[mday].t; $("#rows").innerHTML = cur.map((c, i) => `<li><button data-r="${i}"><time>${c.time}</time><span>${c.s[1]}</span></button></li>`).join(""); stopCard(0); model && (model.setDay(cur, ["in", "", "", "", "out"][mday]), btn()) }
 const btn = () => { const p = model.playing; $("#mplay").innerHTML = icon(p ? "pause" : "play"); $("#mplay").setAttribute("aria-label", p ? "멈추기" : "달리기") };
