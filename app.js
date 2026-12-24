@@ -10,6 +10,9 @@ const credit = k => `<a class="cr" href="#credits">사진 ${PHOTOS[k][2]}</a>`;
 const HEAD = { "0": ["", "온나손", "manza"], "0alt": ["늦은 도착, 온나손으로", "온나손", "resort"], "1": ["", "푸른 동굴", "reef"], "1rain": ["바닷속 창문과 류큐무라", "부세나", "window"], "2": ["", "츄라우미", "whale"], "2rain": ["츄라우미와 파인애플", "츄라우미", "whale"],
   "3": ["", "나하", "american"], "3rain": ["쇼핑몰과 나하의 시장", "나하", "mall"], "3shuri": ["슈리성과 나하의 밤", "슈리성", "shuri"], "4": ["", "슈리성", "shuri"], "4alt": ["아침에 귀국", "귀국", "plane"] };
 const headOf = (d, w) => { const h = HEAD[d === 3 && wxOf[4] === "alt" ? "3shuri" : d + (w === "sun" ? "" : w)] || HEAD[d]; return [h[0] || DAYS[d].t, h[1], h[2]] };
+/* 큰 사진을 못 받으면 작은 사진으로, 그것도 안 되면 잠시 뒤 한 번 더 */
+document.addEventListener("error", e => { const i = e.target; if (i.tagName !== "IMG" || i.dataset.t === "2") return; const s = i.getAttribute("src"); if (!i.dataset.t) { i.dataset.t = "1"; i.removeAttribute("srcset"); i.src = s + "&s" } else { i.dataset.t = "2"; setTimeout(() => i.src = s.replace("&s", ""), 4000) } }, true);
+
 let day = 0, wx = "sun", model = null, mday = 0, midx = 0;
 
 /* 한국과 일본은 시각이 같다 */
