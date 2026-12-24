@@ -140,7 +140,7 @@ $("#cards").addEventListener("focusin", () => timer && stopPlay()); $("#cards").
 /* 자동으로 넘기기 */
 const btn = () => { $("#mplay").innerHTML = icon(timer ? "pause" : "play"); $("#mplay").setAttribute("aria-label", timer ? "멈추기" : "하루 이어서 보기") };
 function stopPlay() { clearInterval(timer); timer = 0; btn() }
-function play() { stopPlay(); if (at >= cur.length - 1) card(-1); card(at + 1); timer = setInterval(() => { if (at >= cur.length - 1) stopPlay(); else card(at + 1) }, 4600); btn() }
+function play() { stopPlay(); card(at >= cur.length - 1 ? 0 : at + 1); timer = setInterval(() => { if (at >= cur.length - 1) stopPlay(); else card(at + 1) }, 4600); btn() }
 $("#mplay").onclick = () => timer ? stopPlay() : play(); $("#mprev").onclick = () => { stopPlay(); card(at - 1) }; $("#mnext").onclick = () => { stopPlay(); card(at + 1) }; $("#mprev").innerHTML = icon("prev"); $("#mnext").innerHTML = icon("next"); btn();
 addEventListener("keydown", e => { if (!$("#v-home").classList.contains("on") || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault(); stopPlay(); card(at + (e.key === "ArrowRight" ? 1 : -1)) });
 addEventListener("resize", () => { if (at >= -1 && $("#v-home").classList.contains("on")) card(at, true) });
