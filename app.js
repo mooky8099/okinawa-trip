@@ -59,7 +59,7 @@ foods();
 function plan() {
   const d = DAYS[day], [title, , b] = headOf(day, wx);
   $("#dayban").querySelectorAll("img,.cr").forEach(e => e.remove()); $("#dayban").insertAdjacentHTML("afterbegin", img(b, "100vw") + credit(b));
-  $("#daytitle").textContent = title; $("#dayintro").textContent = d.i;
+  $("#daytitle").textContent = title; $("#dayintro").textContent = (d.intro || {})[wx] || (day === 3 && wxOf[4] === "alt" ? "이른 귀국에 맞춰 슈리성을 이날 오후에 넣었습니다. 차탄에서 2시 전에 나서야 합니다." : d.i);
   if (!d[wx]) wx = "sun"; $("#alt").hidden = !d.alt; $("#alt").textContent = d.altName || "";
   const list = stopsOf(day, wx), live = trip && day === -left, t = hm(), cur = live ? list.filter(s => s[0] <= t).length - 1 : -2;
   $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map(e => `<li><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e[1])}">${e[0]}</a> ${e[2]}</li>`).join("")}</ul>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
