@@ -68,7 +68,7 @@ function plan() {
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s), g = q("[data-go]"), b = q("[data-day]"), p = q("[data-p]"), f = q("[data-f]"), m = q("[data-m]"), r = q("[data-r]");
   const jp = q("[data-j]"); if (jp) [...document.querySelectorAll("#v-prep h2")].find(x => x.textContent === jp.dataset.j).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  if (r) { stopCard(+r.dataset.r); if (model) { model.pause(); model.seek(+r.dataset.r); btn(); $(".stage").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) } }
+  if (r) { stopCard(+r.dataset.r); if (model) { model.pause(); model.seek(+r.dataset.r); btn(); const over = innerWidth < 760 ? 0 : Math.min($(".stage").getBoundingClientRect().bottom + 12 - innerHeight, r.getBoundingClientRect().top - 70); if (over > 0) scrollBy({ top: over, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) } }
   if (g) location.hash = "plan/" + g.dataset.go;
   if (b) location.hash = `plan/${b.dataset.day}/${wxOf[b.dataset.day] || "sun"}`;
   if (p) { const x = PHRASES[p.dataset.p]; $("#dk").textContent = x[0]; $("#dj").textContent = x[1]; $("#dlg").showModal() }
