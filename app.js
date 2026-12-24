@@ -68,7 +68,7 @@ $("#mleft").innerHTML = icon("left"); $("#mright").innerHTML = icon("right"); $(
 ride();
 new IntersectionObserver(async (e, o) => {
   if (!e.some(x => x.isIntersecting)) return; o.disconnect();
-  try { const { mount } = await import("./island.js"); model = mount($("#sea"), $("#pins"), { onStop: stopCard, onDone: btn }); ride();
+  try { const { mount } = await import("./island.js?v=e42026e9"); model = mount($("#sea"), $("#pins"), { onStop: stopCard, onDone: btn }); ride();
     $("#mplay").onclick = () => { model.playing ? model.pause() : model.play(); btn() }; $("#mleft").onclick = () => model.turn(-.35); $("#mright").onclick = () => model.turn(.35); $("#min").onclick = () => model.zoom(.8); $("#mout").onclick = () => model.zoom(1.25);
   } catch (err) { console.warn(err); $(".ride").classList.add("nogl"); $(".inote").textContent = "이 기기에서는 입체 모형을 볼 수 없어 시간표만 보여 드립니다." }
 }, { rootMargin: "500px" }).observe($(".stage"));
