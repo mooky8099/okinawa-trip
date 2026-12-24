@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#ffffff">
 <title>오키나와 가족여행 2027</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b7f97'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%23ffc53d'/%3E%3Cpath d='M0 23q8-6 16 0t16 0v9H0z' fill='%239cf0e0'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/body.woff2?v=809a57b6" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=f40e95ad">
+<link rel="preload" href="fonts/body.woff2?v=d899a688" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=6bce90fc">
 </head>
 <body>
-<div class="top"><div class="bar"><a class="brand" href="#home">오키나와 가족여행</a><nav aria-label="메뉴"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>일정</a><a href="#move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg>이동</a><a href="#prep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5"/></svg>준비</a><a href="#say"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg>일본어</a></nav></div></div>
+<div class="top"><div class="bar"><a class="brand" href="#home">오키나와 가족여행</a><nav aria-label="메뉴"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>일정</a><a href="#eat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 10h4"/></svg>맛집</a><a href="#move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg>이동</a><a href="#prep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5"/></svg>준비</a><a href="#say"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg>일본어</a></nav></div></div>
 
 <section class="view" id="v-home"><div class="isle" id="isle">
   <div class="back" id="back"></div><canvas id="sea" aria-hidden="true"></canvas><div id="pins"></div>
@@ -29,7 +29,32 @@
   <ol id="stops"></ol>
   <h2>장마철이라 이렇게 짰습니다</h2>
   <p>오키나와 장마는 평년 5월 10일 무렵 시작해 6월 하순에 끝나 여행과 겹칩니다. 그래서 날마다 비 올 때 일정을 따로 뒀습니다. 둘째 날(바다)과 셋째 날(수족관)은 통째로 바꿀 수 있으니, 전날 저녁 예보를 보고 파도가 낮은 날을 바다에 쓰세요.</p>
-  <h2>먹고 올 것</h2><p class="sub">먹었으면 눌러서 표시하세요. <span id="ate"></span></p><div class="foods" id="foods"></div>
+</main></section>
+
+<section class="view" id="v-eat"><div class="banner" data-ph="champuru"><h1>먹고, 사고</h1></div><main>
+  <div><div class="stick"><div class="dates" id="eattabs" role="group" aria-label="날짜"></div></div>
+  <div id="meals"></div></div>
+  <p class="note" id="eatsum"></p>
+  <h2>꼭 먹어 볼 것</h2><p class="sub">먹었으면 눌러서 표시하세요. <span id="ate"></span></p><div class="foods" id="foods"></div>
+  <h2>알고 가면 편합니다</h2>
+  <div class="facts">
+  <div><h3>자릿세</h3><p>저녁에 이자카야에 앉으면 시키지 않은 작은 안주가 나오고 1인 300~600엔쯤 붙습니다. '오토시(お通し)'라고 하며 바가지가 아닙니다.</p></div>
+  <div><h3>소바집은 점심에</h3><p>국물이나 면이 떨어지면 닫습니다. 늦어도 1시 반까지는 가세요. 현금만 받는 집이 많습니다.</p></div>
+  <div><h3>빨간 생강과 고레구스</h3><p>소바에는 빨간 생강을 조금씩 넣어 먹습니다. 식탁의 작은 병은 고추를 술에 담근 고레구스입니다. 술이라 운전할 사람과 아이는 넣지 않습니다.</p></div>
+  <div><h3>아침은 포크타마고</h3><p>스팸과 달걀을 끼운 주먹밥입니다. 편의점에도 있으니 멀리 나서는 날 아침에 차에서 먹기 좋습니다.</p></div></div>
+  <h2 id="donki">돈키호테</h2>
+  <p>넷째 날 저녁, 시장에서 걸어가는 국제거리점에 들릅니다. 아침 9시부터 새벽 5시까지 엽니다. 처음이면 한 시간은 금방 갑니다.</p>
+  <div class="scroll" style="margin-top:14px"><table class="nw1"><tbody>
+  <tr><td>오키나와 과자</td><td>친스코, 자색고구마 타르트. 나눠 줄 선물은 여기서 끝냅니다.</td></tr>
+  <tr><td>일본 과자</td><td>킷캣 같은 초콜릿은 차 안에서 녹습니다. 마지막 밤에 사야 하는 까닭입니다.</td></tr>
+  <tr><td>약과 화장품</td><td>동전 파스, 선크림, 마스크팩. 액체는 부치는 짐에 넣습니다.</td></tr>
+  <tr><td>캐릭터 상품</td><td>오키나와 한정 옷을 입은 인형과 열쇠고리가 있습니다. 문구와 함께 아이들이 오래 머무는 곳입니다.</td></tr></tbody></table></div>
+  <h3 style="margin-top:26px">세금 10%는 공항에서 돌려받습니다</h3>
+  <p>2026년 11월부터 방식이 바뀌었습니다. 가게에서 바로 빼 주지 않습니다.</p>
+  <ol class="steps"><li>세금 빼고 5,000엔 이상 사고, 계산할 때 여권을 보여 줍니다.</li><li>일단 세금까지 다 냅니다. 돌려받을 카드를 등록합니다.</li><li>나하공항에서 <b>짐을 부치기 전에</b> 여권으로 확인을 받습니다. 산 물건을 바로 꺼낼 수 있게 담아 둡니다.</li></ol>
+  <p class="note">과자는 뜯어 먹으면 그만큼 환급을 못 받습니다. 여행 중에 먹을 간식은 따로 계산하세요. 육포나 소시지처럼 고기가 든 식품은 한국에 들여올 수 없습니다.</p>
+  <p>시간이 없으면 같은 거리의 구모지점(8시~새벽 1시)도 있습니다. 선물만 모아 둔 작은 가게입니다. 비 와서 나고에 가는 날에는 주차장이 넓은 MEGA 돈키호테 나고점(9시~새벽 2시)이 편합니다.</p>
+  <div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=%E3%83%89%E3%83%B3%E3%83%BB%E3%82%AD%E3%83%9B%E3%83%BC%E3%83%86%20%E5%9B%BD%E9%9A%9B%E9%80%9A%E3%82%8A%E5%BA%97">국제거리점 지도</a><a target="_blank" rel="noopener" href="https://www.mlit.go.jp/kankocho/tax-free/page01_000001_00021.html">환급 공식 안내(일본어)</a></div>
 </main></section>
 
 <section class="view" id="v-move"><div class="banner" data-ph="kouri"><h1>섬을 달리는 법</h1></div><main>
@@ -102,5 +127,5 @@
 
 <main id="foot"><footer>요금과 시각은 2026년 12월 24일에 확인한 내용입니다. 떠나기 전에 공식 안내를 다시 보세요. <a href="#credits">사진 출처</a></footer></main>
 <dialog id="dlg"><p class="sub" id="dk"></p><p class="big" lang="ja" id="dj"></p><button id="dc">닫기</button></dialog>
-<script src="data.js?v=c5bb1a10"></script><script src="app.js?v=af4910d6"></script>
+<script src="data.js?v=902bb30e"></script><script src="app.js?v=9f840806"></script>
 </body></html>
