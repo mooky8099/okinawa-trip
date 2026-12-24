@@ -135,7 +135,7 @@ export function mount(canvas, layer, { onStop, onDone } = {}) {
     ghost = new T.Mesh(new T.TubeGeometry(curve, 400, .09, 5, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75 })); S.add(tube, ghost);
     day = { curve, stops, us: at.map(i => i / Math.max(1, pts.length - 1)), kind };
     const bb = new T.Box3().setFromPoints(P); bb.getCenter(tgt); day.size = bb.getSize(new T.Vector3());
-    layer.replaceChildren(); labels = []; stops.forEach((s, i) => { if (stops.findIndex(q => q.k === s.k) !== i) { const l = labels.find(q => q.k === s.k); l.idx.push(i); return } const e = document.createElement("button"); e.type = "button"; e.className = "pin"; e.innerHTML = `<b>${s.name}</b><i>${s.time}</i>`; e.onclick = () => api.seek(i); layer.append(e); labels.push({ k: s.k, e, idx: [i], v: W[s.k] }) }); frame();
+    layer.replaceChildren(); labels = []; stops.forEach((s, i) => { if (stops.findIndex(q => q.k === s.k) !== i) { const l = labels.find(q => q.k === s.k); l.idx.push(i); return } const e = document.createElement("button"); e.type = "button"; e.className = "pin"; e.innerHTML = `<i>${s.no}</i><b>${s.name}</b>`; e.setAttribute("aria-label", `${s.no}번 ${s.name}`); e.onclick = () => { api.pause(); api.seek(i); onDone && onDone() }; layer.append(e); labels.push({ k: s.k, e, idx: [i], v: W[s.k] }) }); frame();
   }
   function frame() { if (!day) return; const a = cam.aspect, w = Math.max(day.size.x, 9) + 12, h = Math.max(day.size.z, 9) * .8 + 12, f = 2 * Math.tan(cam.fov * Math.PI / 360); tdist = Math.min(150, Math.max(h / f, w / f / a) * 1.02) }
   const place = () => { const q = day.curve.getPoint(Math.min(u, 1)), d = day.curve.getTangent(Math.min(Math.max(u, .001), .999)); cr.position.copy(q).y += .1; cr.rotation.set(0, -Math.atan2(d.z, d.x), Math.asin(T.MathUtils.clamp(d.y, -.5, .5)) * .7, "YXZ"); tube.geometry.setDrawRange(0, Math.floor(u * 700) * 36) };
@@ -156,7 +156,7 @@ export function mount(canvas, layer, { onStop, onDone } = {}) {
       else if (day.kind === "out" && last >= day.stops.length - 1) { fly += dt / 4; const e = Math.min(1, fly) ** 2; ap.position.set(W.airport.x - 1.6 + 5 * fly + 24 * e, .55 + 14 * e, W.airport.z + 1.1 - 12 * e); ap.rotation.set(0, .3 * e, .32 * Math.min(1, fly * 2)); ap.visible = fly < 1.15 }
       else { ap.visible = true; ap.position.set(W.airport.x - 1.6, .55, W.airport.z + 1.1); ap.rotation.set(0, 0, 0) }
     }
-    const el = .74, ya = yaw + Math.sin(tt * .12) * .05; cam.position.set(look.x + Math.sin(ya) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, look.z + Math.cos(ya) * Math.cos(el) * dist); cam.lookAt(look);
+    const el = .74, ya = yaw; cam.position.set(look.x + Math.sin(ya) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, look.z + Math.cos(ya) * Math.cos(el) * dist); cam.lookAt(look);
     if (!still.matches) { for (let i = 0; i < wp.count; i++) wp.setY(i, Math.sin(tt * 1.1 + base[i]) * .07); wp.needsUpdate = true; if (whale) { const a = tt * .6; whale.position.set(Math.cos(a) * 1, 1.3 + Math.sin(a * 2) * .15, Math.sin(a) * .5); whale.rotation.y = -a - Math.PI / 2 } clouds.forEach((g, i) => { g.position.x += dt * .35; if (g.position.x > 60) g.position.x = -60 }) }
     R.render(S, cam);
     const w = canvas.clientWidth, h = canvas.clientHeight, used = [];
@@ -164,8 +164,8 @@ export function mount(canvas, layer, { onStop, onDone } = {}) {
     requestAnimationFrame(tick);
   }
   const api = {
-    setDay(stops, kind) { build(stops, kind); u = 0; last = -1; fly = 0; hold = kind === "in" ? 2.6 : 1.2; mark(0); playing = !still.matches; if (still.matches) { u = 1; fly = 1 } if (!look.lengthSq()) { look.copy(tgt); dist = tdist * 1.5 } },
-    play() { if (last >= day.stops.length - 1) { u = 0; last = -1; fly = day.kind === "in" ? 1 : 0; hold = .8; mark(0) } playing = true }, pause() { playing = false },
+    setDay(stops, kind, go) { build(stops, kind); if (!go || still.matches) { u = 1; last = -1; fly = 1; playing = false; if (!look.lengthSq()) { look.copy(tgt); dist = tdist } return } u = 0; last = -1; fly = 0; hold = kind === "in" ? 2.6 : 1.2; mark(0); playing = !still.matches; if (still.matches) { u = 1; fly = 1 } if (!look.lengthSq()) { look.copy(tgt); dist = tdist * 1.5 } },
+    play() { if (last < 0 || last >= day.stops.length - 1) { u = 0; last = -1; fly = day.kind === "in" ? 1 : 0; hold = .8; mark(0) } playing = true }, pause() { playing = false },
     seek(i) { u = day.us[i]; fly = day.kind === "in" ? 1 : 0; hold = 2.1; mark(i) }, turn(d) { yaw = T.MathUtils.clamp(yaw + d, -1.5, 1.5) }, zoom(d) { zoom = T.MathUtils.clamp(zoom * d, .45, 1.3) }, get playing() { return playing }
   };
   return api;

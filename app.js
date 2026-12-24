@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
-const ICON = { play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>', left: '<path d="M4 9a9 9 0 1 1 0 7M4 4v5h5"/>', right: '<path d="M20 9a9 9 0 1 0 0 7M20 4v5h-5"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>' };
+const ICON = { play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', pause: '<path d="M8 5v14M16 5v14"/>' };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const enc = s => encodeURIComponent(s).replace(/[()]/g, c => "%" + c.charCodeAt(0).toString(16));
 const src = (k, w) => { const [d, f] = PHOTOS[k]; return `https://upload.wikimedia.org/wikipedia/commons/thumb/${d}/${enc(f)}/${w}px-${enc(f)}?c=2` }; // c: 예전에 잘못 저장된 사진을 피한다
@@ -13,7 +13,7 @@ const headOf = (d, w) => { const h = HEAD[d === 3 && wxOf[4] === "alt" ? "3shuri
 /* 큰 사진을 못 받으면 작은 사진으로, 그것도 안 되면 잠시 뒤 한 번 더 */
 document.addEventListener("error", e => { const i = e.target; if (i.tagName !== "IMG" || i.dataset.t === "2") return; const s = i.getAttribute("src"); if (!i.dataset.t) { i.dataset.t = "1"; i.removeAttribute("srcset"); i.src = s + "&s" } else { i.dataset.t = "2"; setTimeout(() => i.src = s.replace("&s", ""), 4000) } }, true);
 
-let day = 0, wx = "sun", model = null, mday = 0, midx = 0;
+let day = 0, wx = "sun", model = null, mday = 0;
 
 /* 한국과 일본은 시각이 같다 */
 const clock = () => new Date(Date.now() + 9 * 36e5), hm = () => clock().toISOString().slice(11, 16);
@@ -37,12 +37,8 @@ today(); if (trip) day = mday = -left;
 
 $("#hero").insertAdjacentHTML("afterbegin", img("hero", "100vw", 1) + credit("hero"));
 document.querySelectorAll("[data-ph]").forEach(e => e.insertAdjacentHTML("afterbegin", img(e.dataset.ph, "100vw") + credit(e.dataset.ph)));
-$("#mtabs").innerHTML = DAYS.map((d, i) => `<button data-m="${i}"><small>${d.d.slice(-1)}요일</small><b>${d.d.slice(2, 4)}</b><i></i></button>`).join("");
+$("#mtabs").innerHTML = DAYS.map((d, i) => `<button data-m="${i}"><b>${d.d.slice(2, 4)}<small>${d.d.slice(-1)}</small></b><i></i></button>`).join("");
 $("#daytabs").innerHTML = DAYS.map((d, i) => `<button data-day="${i}"><small>${d.d.slice(-1)}</small><b>${d.d.slice(2, 4)}</b></button>`).join("");
-function places() {
-  const seen = new Set(), PL = DAYS.flatMap((d, i) => stopsOf(i, wxOf[i] || "sun").filter(s => (SPOT[s[1]] || [])[1]).map(s => [i, s, SPOT[s[1]][1]])).filter(x => !["soba", "taco", "champuru", "plane"].includes(x[2]) && !seen.has(x[2]) && seen.add(x[2]));
-  $("#places").innerHTML = PL.map(([i, s, k]) => `<button class="place" data-go="${i}"><div>${img(k, "250px")}</div><b>${PHOTOS[k][5]}</b><small>${DAYS[i].d} ${s[0]}</small></button>`).join("");
-}
 const mine = store.get("okinawa-booking") || {};
 $("#booking").innerHTML = Object.entries(BOOKING).map(([k, v], i) => `<label class="bk"><span>${k}</span><input data-b="${i}" placeholder="미정" autocomplete="off" maxlength="80"></label>`).join("");
 document.querySelectorAll("[data-b]").forEach(e => { const k = Object.keys(BOOKING)[e.dataset.b]; e.value = mine[k] ?? BOOKING[k]; e.oninput = () => { mine[k] = e.value; store.set("okinawa-booking", mine) } });
@@ -56,7 +52,7 @@ $("#flights").innerHTML = leg("5월 26일, 인천 → 나하", FLIGHTS.map(f => 
 /* 먹은 도장 */
 const ate = store.get("okinawa-ate") || {};
 const foods = () => { $("#foods").innerHTML = FOODS.map((f, i) => `<button class="food" data-f="${i}" aria-pressed="${!!ate[f[0]]}"><div class="p">${img(f[0], "180px")}</div><span><b>${f[1]}</b> <small lang="ja">${f[3]}</small><small class="ds">${f[2]}</small></span></button>`).join(""); count() };
-const count = () => $("#ate").textContent = `${FOODS.filter(f => ate[f[0]]).length} / ${FOODS.length} 먹음`;
+const count = () => $("#ate").textContent = `${FOODS.filter(f => ate[f[0]]).length} / ${FOODS.length} 먹음.`;
 foods();
 
 function plan() {
@@ -72,19 +68,19 @@ function plan() {
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s), g = q("[data-go]"), b = q("[data-day]"), p = q("[data-p]"), f = q("[data-f]"), m = q("[data-m]"), r = q("[data-r]");
   const jp = q("[data-j]"); if (jp) [...document.querySelectorAll("#v-prep h2")].find(x => x.textContent === jp.dataset.j).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  if (r) { stopCard(+r.dataset.r); model && model.seek(+r.dataset.r) }
+  if (r) { stopCard(+r.dataset.r); if (model) { model.pause(); model.seek(+r.dataset.r); btn() } }
   if (g) location.hash = "plan/" + g.dataset.go;
   if (b) location.hash = `plan/${b.dataset.day}/${wxOf[b.dataset.day] || "sun"}`;
   if (p) { const x = PHRASES[p.dataset.p]; $("#dk").textContent = x[0]; $("#dj").textContent = x[1]; $("#dlg").showModal() }
   if (f) { const k = FOODS[f.dataset.f][0]; ate[k] = !ate[k]; store.set("okinawa-ate", ate); f.setAttribute("aria-pressed", ate[k]); count() }
-  if (m) { mday = +m.dataset.m; ride() }
+  if (m) { mday = +m.dataset.m; ride(true) }
 });
 for (const w of ["sun", "rain", "alt"]) $("#" + w).onclick = () => { wxOf[day] = w; store.set("okinawa-wx", wxOf); history.replaceState(null, "", `#plan/${day}/${w}`); wx = w; plan(); today(); ride() }; $("#dc").onclick = () => $("#dlg").close();
 
 /* 준비 목록 */
-const next3 = () => { const a = CHECKS.filter(c => !done[c[1]]).slice(0, 3); $("#nextup").hidden = !a.length || left < 0; $("#next3").innerHTML = a.map(c => `<li><b>${c[0]}</b><a href="#prep">${c[1]}</a></li>`).join("") };
+const nextUp = () => { const c = CHECKS.find(c => !done[c[1]]), n = CHECKS.filter(c => done[c[1]]).length; $("#next").hidden = left < 0; $("#next").innerHTML = c ? `<span>다음 할 일</span><b>${c[1]}</b><small>${c[0] === "지금" ? "" : c[0] + ", "}준비 ${CHECKS.length}개 중 ${n}개 완료</small>` : "<span>준비 끝</span><b>떠날 일만 남았습니다</b><small>목록 다시 보기</small>" };
 const done = store.get("okinawa-checks") || {};
-const prog = () => { next3(); $("#pbar").style.width = CHECKS.filter(c => done[c[1]]).length / CHECKS.length * 100 + "%"; $("#prog").textContent = `${CHECKS.length}개 중 ${CHECKS.filter(c => done[c[1]]).length}개 완료. 체크 표시는 이 휴대폰에만 저장됩니다.` };
+const prog = () => { nextUp(); $("#pbar").style.width = CHECKS.filter(c => done[c[1]]).length / CHECKS.length * 100 + "%"; $("#prog").textContent = `${CHECKS.length}개 중 ${CHECKS.filter(c => done[c[1]]).length}개 완료. 체크 표시는 이 휴대폰에만 저장됩니다.` };
 $("#checks").innerHTML = CHECKS.map((c, i) => `<label class="chk ${done[c[1]] ? "done" : ""}"><input type="checkbox" data-c="${i}" ${done[c[1]] ? "checked" : ""}><span><span class="sub">${c[0]}</span><h3>${c[1]}</h3>${c[2]}${c[3] ? ` <a target="_blank" rel="noopener" href="${c[3]}">공식 안내</a>` : ""}</span></label>`).join("");
 $("#checks").addEventListener("change", e => { done[CHECKS[e.target.dataset.c][1]] = e.target.checked; store.set("okinawa-checks", done); e.target.closest(".chk").classList.toggle("done", e.target.checked); prog() });
 $("#phrases").innerHTML = PHRASES.map((p, i) => `<button class="jp" data-p="${i}"><span class="sub">${p[0]}</span><span class="j" lang="ja">${p[1]}</span></button>`).join("");
@@ -108,16 +104,24 @@ $("#save").onclick = async () => {
 const NAME = { airport: "나하공항", rent: "렌터카", resort: "온나손", manza: "만자모", mall: "이온몰", maeda: "마에다곶", yachi: "야치문노사토", busena: "부세나", nago: "나고", mura: "류큐무라", churaumi: "츄라우미", bise: "비세", motobu: "모토부", kouri: "고우리대교", pine: "파인애플 파크", chatan: "차탄", naha: "나하", shuri: "슈리성" };
 const rides = i => { const a = stopsOf(i, wxOf[i] || "sun").filter(s => SPOT[s[1]]).map(s => ({ k: SPOT[s[1]][0], name: NAME[SPOT[s[1]][0]], time: s[0], s })); const st = [null, "resort", null, null, "naha"][i]; if (st && a[0].k !== st) a.unshift({ k: st, name: NAME[st], time: "출발", s: ["아침", NAME[st] + "에서 출발", "", ""] }); return a };
 let cur = [];
-function ride() { cur = rides(mday); $("#more").href = "#plan/" + mday; document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m == mday)); const w = wxOf[mday] || "sun"; places(); document.querySelectorAll("#mtabs i").forEach((e, i) => e.textContent = headOf(i, wxOf[i] || "sun")[1]); $("#rtitle").innerHTML = headOf(mday, w)[0] + (w === "sun" ? "" : ` <small>${w === "rain" ? "비 오는 날" : DAYS[mday].altName} 일정</small>`); $("#rows").innerHTML = cur.map((c, i) => `<li><button data-r="${i}"><time>${c.time}</time><span>${c.s[1]}</span></button></li>`).join(""); stopCard(0); model && (model.setDay(cur, ["in", "", "", "", "out"][mday]), btn()) }
-const btn = () => { const p = model.playing; $("#mplay").innerHTML = icon(p ? "pause" : "play"); $("#mplay").setAttribute("aria-label", p ? "멈추기" : "달리기") };
-function stopCard(i) { midx = i; document.querySelectorAll("#rows button").forEach((b, n) => b.classList.toggle("now", n === i)); const k = (SPOT[cur[i].s[1]] || [])[1] || headOf(mday, wxOf[mday] || "sun")[2], r = $("#rphoto"); if (r.dataset.k !== k) { r.dataset.k = k; r.innerHTML = img(k, "400px") + credit(k) } }
-$("#mleft").innerHTML = icon("left"); $("#mright").innerHTML = icon("right"); $("#min").innerHTML = icon("plus"); $("#mout").innerHTML = icon("minus"); $("#mplay").innerHTML = icon("pause");
+function ride(go) {
+  cur = rides(mday); const w = wxOf[mday] || "sun", ks = [...new Set(cur.map(c => c.k))]; cur.forEach(c => c.no = ks.indexOf(c.k) + 1);
+  document.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m == mday));
+  document.querySelectorAll("#mtabs i").forEach((e, i) => e.textContent = headOf(i, wxOf[i] || "sun")[1]);
+  $("#more").href = "#plan/" + mday; $("#more").textContent = `${DAYS[mday].d.slice(2, 4)}일 자세히 보기`;
+  $("#rtitle").innerHTML = headOf(mday, w)[0] + (w === "sun" ? "" : ` <small>${w === "rain" ? "비 오는 날" : DAYS[mday].altName} 일정</small>`);
+  $("#rows").innerHTML = cur.map((c, i) => { const p = (SPOT[c.s[1]] || [])[1]; return `<li><button data-r="${i}">${i && cur[i - 1].no === c.no ? "<s></s>" : `<em>${c.no}</em>`}<span><time>${c.time}</time>${c.s[1]}</span>${p ? `<div>${img(p, "72px")}</div>` : ""}</button></li>` }).join("");
+  model && (model.setDay(cur, ["in", "", "", "", "out"][mday], go), btn());
+}
+const btn = () => { const p = model && model.playing; $("#mplay").innerHTML = icon(p ? "pause" : "play") + (p ? "멈추기" : "동선 따라가기") };
+function stopCard(i) { document.querySelectorAll("#rows button").forEach((b, n) => { b.classList.toggle("now", n === i); n === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current") }) }
+btn();
 ride();
 new IntersectionObserver(async (e, o) => {
   if (!e.some(x => x.isIntersecting)) return; o.disconnect();
-  try { const { mount } = await import("./island.js?v=2b40936a"); model = mount($("#sea"), $("#pins"), { onStop: stopCard, onDone: btn }); ride();
-    $("#mplay").onclick = () => { model.playing ? model.pause() : model.play(); btn() }; $("#mleft").onclick = () => model.turn(-.35); $("#mright").onclick = () => model.turn(.35); $("#min").onclick = () => model.zoom(.8); $("#mout").onclick = () => model.zoom(1.25);
-  } catch (err) { console.warn(err); $(".ride").classList.add("nogl"); $(".inote").textContent = "이 기기에서는 입체 모형을 볼 수 없어 시간표만 보여 드립니다." }
+  try { const { mount } = await import("./island.js?v=c9a520db"); model = mount($("#sea"), $("#pins"), { onStop: stopCard, onDone: btn }); ride();
+    $("#mplay").onclick = () => { model.playing ? model.pause() : model.play(); btn() };
+  } catch (err) { console.warn(err); $(".ride").classList.add("nogl"); $(".inote").textContent = "이 기기에서는 입체 지도를 볼 수 없어 시간표만 보여 드립니다." }
 }, { rootMargin: "500px" }).observe($(".stage"));
 
 function route() {
