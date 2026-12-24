@@ -75,16 +75,22 @@ const LAND = {
   bise: () => { const g = new T.Group(); for (let i = 0; i < 12; i++) g.add(mesh(new T.ConeGeometry(.28, .95, 6), 0x1f7a44, (i % 6) * .42 - 1, .48, i < 6 ? -.38 : .38)); return g },
   kouri: () => group(mesh(new T.DodecahedronGeometry(.45), 0x7fb35f, 0, .3, 0), palm(.6, .3, .8), palm(-.6, .2, .7))
 };
-const OFF = { airport:[-1.3,0], naha:[-.2,-1.6], shuri:[1.2,-1], chatan:[-1.6,-.2], mall:[1.4,.4], yachi:[-1.6,.6], maeda:[-.3,-1.4], resort:[-1.6,-.6], manza:[-.6,-1.6], mura:[1.2,1], busena:[-1.2,-.3], nago:[1.1,.9], pine:[1.2,-.4], churaumi:[-1.7,1.9], bise:[.3,-1.2], kouri:[.6,-1.2] };
+const OFF = { airport:[-1.3,0], naha:[-.2,-1.6], shuri:[1.2,-1], chatan:[-1.6,-.2], mall:[1.4,.4], yachi:[-1.6,.6], maeda:[-.3,-1.4], resort:[-2.3,.7], manza:[.5,-1.9], mura:[1.2,1], busena:[-1.2,-.3], nago:[1.1,.9], pine:[1.2,-.4], churaumi:[-1.7,1.9], bise:[.3,-1.2], kouri:[.6,-1.2] };
 
-export function mount(canvas, layer, { onStop, onDone } = {}) {
+// 하루의 빛: [시각, 해 색, 해 세기, 하늘빛, 땅빛, 하늘 세기, 바다에 곱할 색, 하늘(안개), 불빛]
+const LIGHT = [
+  [6, 0xffb98a, 1.7, 0xffe0d0, 0x5a8f9a, 1.15, 0xf0d2d2, 0xffdcc6, .3], [8.5, 0xfff0cf, 2.5, 0xeafcff, 0x4fa89b, 1.6, 0xffffff, 0xd6f4f2, 0], [13, 0xffffff, 2.9, 0xeafcff, 0x4fa89b, 1.7, 0xffffff, 0xbfeef2, 0],
+  [16.5, 0xffe0a0, 2.7, 0xfff4e0, 0x5aa08f, 1.45, 0xfff0d8, 0xf8ebcf, 0], [18.4, 0xffa266, 2.3, 0xffd6c4, 0x8078b0, 1.45, 0xd3aacb, 0xffc6a8, .4], [19.5, 0x9a86d8, 1.0, 0xa99ade, 0x33406f, 1.0, 0x7a78b8, 0x6f66a3, 1], [21, 0x9db4ff, .95, 0x6d86d0, 0x18294f, .85, 0x3f5d9c, 0x1b2f5e, 1]
+].map(r => r.map((v, i) => [1, 3, 4, 6, 7].includes(i) ? new T.Color(v) : v));
+const RAIN = { sun: new T.Color(0xc9d6da), sky: new T.Color(0xa9bdc4), sea: new T.Color(0x9fb6bd) };
+export function mount(canvas, layer, { onPick, pad = () => ({ t: 0, b: 0 }) } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  let dpr = Math.min(devicePixelRatio, 2); R.setPixelRatio(dpr); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene(); S.fog = new T.Fog(0x0b7f97, 95, 190);
   const cam = new T.PerspectiveCamera(32, 1, 1, 400);
-  S.add(new T.HemisphereLight(0xeafcff, 0x4fa89b, 1.7));
+  const hemi = new T.HemisphereLight(0xeafcff, 0x4fa89b, 1.7); S.add(hemi);
   const sun = new T.DirectionalLight(0xfff0d0, 2.7); sun.position.set(-38, 58, 22); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 5, far: 160 }); sun.shadow.bias = -.0012; S.add(sun);
+  Object.assign(sun.shadow.camera, { left: -56, right: 56, top: 56, bottom: -56, near: 5, far: 190 }); sun.shadow.bias = -.0012; S.add(sun);
 
   // 땅
   const land = [];
@@ -98,7 +104,7 @@ export function mount(canvas, layer, { onStop, onDone } = {}) {
   const lm = new T.Mesh(lg, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .9, side: T.DoubleSide })); lm.castShadow = lm.receiveShadow = true; S.add(lm);
 
   // 바다: 해안에서 멀수록 깊은 색
-  const wg = new T.PlaneGeometry(200, 200, 130, 130); wg.rotateX(-Math.PI / 2); const wp = wg.attributes.position, wc = [], base = [];
+  const wg = new T.PlaneGeometry(300, 300, 150, 150); wg.rotateX(-Math.PI / 2); const wp = wg.attributes.position, wc = [], base = [];
   const deep = new T.Color(0x0b7f97), mid = new T.Color(0x18b4bd), sh = new T.Color(0x9cf0e0);
   for (let i = 0; i < wp.count; i++) { const x = wp.getX(i), y = wp.getZ(i); let d = 1e9; if (Math.abs(x) < 50 && Math.abs(y) < 58) for (const p of POLY) d = Math.min(d, inside(p, x, y) ? 0 : segd(p, x, y)); d += noise(x * 1.7, y * 1.7) * .5; base.push(rnd() * 6.28);
     c.copy(sh).lerp(mid, T.MathUtils.smoothstep(d, .3, 3)).lerp(deep, T.MathUtils.smoothstep(d, 2.5, 13)); wc.push(c.r, c.g, c.b) }
@@ -120,53 +126,79 @@ export function mount(canvas, layer, { onStop, onDone } = {}) {
   const ap = plane(); S.add(ap); const cr = car(); cr.scale.setScalar(1.05); S.add(cr);
   const ground = (x, z) => { const h = height(x, z); const bd = Math.hypot(x - (A.x + B.x) / 2, z - (A.y + B.y) / 2); return bd < len / 2 + .5 ? Math.max(h, 1.08) : Math.max(h, .3) };
 
-  // 하루 동선
-  let day = null, u = 0, playing = false, hold = 0, last = -1, tube, ghost, labels = [], yaw = 0, zoom = 1, fly = 0;
-  const look = new T.Vector3(), tgt = new T.Vector3(); let dist = 100, tdist = 100;
+  // 밤 불빛과 비
+  const cv = document.createElement("canvas"); cv.width = cv.height = 64; const cx = cv.getContext("2d"), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "#fff"); gr.addColorStop(.25, "#ffe9b0"); gr.addColorStop(1, "#ffb84000"); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  const dot = new T.CanvasTexture(cv), lp = []; dot.colorSpace = T.SRGBColorSpace;
+  for (const [k, n, r, h] of [["naha", 60, 2, 1.6], ["chatan", 30, 1.5, 1], ["resort", 26, 1.4, 2], ["airport", 22, 2.2, .6], ["shuri", 20, 1.5, 1.8], ["mall", 14, 1.2, .8], ["nago", 14, 1.2, .8], ["churaumi", 16, 2, 1.6], ["mura", 6, .9, .6], ["busena", 6, 1.2, 1.4], ["yachi", 6, 1, .5]]) { const f = OFF[k] || [0, 0], x = W[k].x + f[0], z = W[k].z + f[1], g = height(x, z); for (let i = 0; i < n; i++) lp.push(x + (rnd() - .5) * 2 * r, g + .25 + rnd() * h, z + (rnd() - .5) * 2 * r) }
+  for (let i = 0; i < 90; i++) { const a = COAST[(rnd() * COAST.length) | 0]; const x = a.x * .93 + (rnd() - .5) * 3, z = a.y * .95 + (rnd() - .5) * 3, h = height(x, z); if (h > .4 && h < 1.6) lp.push(x, h + .2, z) }
+  const lpg = new T.BufferGeometry(); lpg.setAttribute("position", new T.Float32BufferAttribute(lp, 3));
+  const lamps = new T.Points(lpg, new T.PointsMaterial({ map: dot, size: .95, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); S.add(lamps);
+  const beam = new T.Sprite(new T.SpriteMaterial({ map: dot, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 })); beam.scale.setScalar(4.5); S.add(beam);
+  const RN = 420, rp = new Float32Array(RN * 6), rs = []; for (let i = 0; i < RN; i++) rs.push([(rnd() - .5) * 70, rnd() * 30, (rnd() - .5) * 70, .7 + rnd() * .5]);
+  const rg = new T.BufferGeometry(); rg.setAttribute("position", new T.BufferAttribute(rp, 3)); const drops = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); drops.frustumCulled = false; S.add(drops);
+
+  // 하루의 빛
+  let hour = 10, wantHour = 10, wet = 0, wantWet = 0; const L = { sun: new T.Color(), sky: new T.Color(), sea: new T.Color(), a: new T.Color(), b: new T.Color() }, cloudMat = mat(C.white);
+  function light() {
+    const h = T.MathUtils.clamp(hour, 6, 21); let i = LIGHT.findIndex(r => r[0] >= h); if (i < 1) i = 1; const a = LIGHT[i - 1], b = LIGHT[i], t = (h - a[0]) / (b[0] - a[0]), n = k => a[k] + (b[k] - a[k]) * t, q = wet;
+    L.sun.lerpColors(a[1], b[1], t).lerp(RAIN.sun, q * .8); sun.color.copy(L.sun); sun.intensity = n(2) * (1 - q * .62); hemi.color.lerpColors(a[3], b[3], t); hemi.groundColor.lerpColors(a[4], b[4], t); hemi.intensity = n(5) * (1 - q * .12);
+    const dim = 1 - n(8) * .55; L.sea.lerpColors(a[6], b[6], t); L.a.copy(RAIN.sea).multiplyScalar(dim); water.material.color.copy(L.sea.lerp(L.a, q * .75)); L.sky.lerpColors(a[7], b[7], t); water.material.emissive.copy(L.sky).multiplyScalar(.3 * T.MathUtils.smoothstep(h, 16.5, 18.4) * (1 - .55 * T.MathUtils.smoothstep(h, 19, 20.5))); L.b.copy(RAIN.sky).multiplyScalar(dim); L.sky.lerp(L.b, q * .85); S.fog.color.copy(L.sky); R.setClearColor(L.sky, 1);
+    const p = Math.min(.9, (h - 5) / 15.2), m = T.MathUtils.smoothstep(h, 19, 20.4), an = Math.PI * p; sun.position.set(T.MathUtils.lerp(Math.cos(an) * 62, -26, m), T.MathUtils.lerp(Math.max(17, Math.sin(an) * 64), 56, m), 26);
+    const glow = n(8); lamps.material.opacity = glow; beam.material.opacity = glow * .75; drops.material.opacity = q * .5;
+  }
+
+  // 하루 동선. at = -1이면 하루 전체를 내려다본다.
+  let day = null, u = 0, line = 1, at = -1, mv = null, tube, ghost, labels = [], yaw = 0, turn = 0, fly = 1, el = .8, fresh = true;
+  const look = new T.Vector3(), tgt = new T.Vector3(); let dist = 100, tdist = 100, inset = { t: 0, b: 0 }, VW = 1, VH = 1;
   function build(stops, kind) {
     for (const m of [tube, ghost]) if (m) { S.remove(m); m.geometry.dispose() }
-    const pts = [], at = []; 
-    stops.forEach((s, i) => { if (i) { const a = stops[i - 1].k, b = s.k; if (a === b) { at.push(pts.length - 1); return } (via[a + ">" + b] || []).forEach(q => pts.push(pt(q))) } pts.push(new T.Vector2(W[s.k].x, W[s.k].z)); at.push(pts.length - 1) });
+    const pts = [], ix = [];
+    stops.forEach((s, i) => { if (i) { const a = stops[i - 1].k, b = s.k; if (a === b) { ix.push(pts.length - 1); return } (via[a + ">" + b] || []).forEach(q => pts.push(pt(q))) } pts.push(new T.Vector2(W[s.k].x, W[s.k].z)); ix.push(pts.length - 1) });
     const c2 = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p.x, 0, p.y)), false, "centripetal"), N = 420, P = [];
     for (let i = 0; i <= N; i++) { const q = c2.getPoint(i / N); q.y = ground(q.x, q.z) + .22; P.push(q) }
     for (let r = 0; r < 6; r++) for (let i = 1; i < N; i++) P[i].y = Math.max(P[i].y, (P[i - 1].y + P[i + 1].y) / 2);
-    const curve = new T.CatmullRomCurve3(P); const g = new T.TubeGeometry(curve, 700, .2, 6, false);
-    tube = new T.Mesh(g, new T.MeshStandardMaterial({ color: C.car, roughness: .5, emissive: 0x7a0d1f, emissiveIntensity: .35 })); tube.castShadow = true;
-    ghost = new T.Mesh(new T.TubeGeometry(curve, 400, .09, 5, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75 })); S.add(tube, ghost);
-    day = { curve, stops, us: at.map(i => i / Math.max(1, pts.length - 1)), kind };
+    const curve = new T.CatmullRomCurve3(P);
+    tube = new T.Mesh(new T.TubeGeometry(curve, 700, .15, 6, false), new T.MeshStandardMaterial({ color: C.car, roughness: .5, emissive: 0xb01838, emissiveIntensity: .4 })); tube.castShadow = true;
+    ghost = new T.Mesh(new T.TubeGeometry(curve, 400, .07, 5, false), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75 })); S.add(tube, ghost);
+    day = { curve, stops, us: ix.map(i => i / Math.max(1, pts.length - 1)), kind };
     const bb = new T.Box3().setFromPoints(P); bb.getCenter(tgt); day.size = bb.getSize(new T.Vector3());
-    layer.replaceChildren(); labels = []; stops.forEach((s, i) => { if (stops.findIndex(q => q.k === s.k) !== i) { const l = labels.find(q => q.k === s.k); l.idx.push(i); return } const e = document.createElement("button"); e.type = "button"; e.className = "pin"; e.innerHTML = `<i></i><b>${s.name}</b>`; e.onclick = () => { const l = labels.find(q => q.k === s.k); api.pause(); api.seek(l.idx.find(q => q > last) ?? l.idx[0]); onDone && onDone() }; layer.append(e); labels.push({ k: s.k, e, idx: [i], v: W[s.k] }) }); labels.forEach(l => { l.all = l.idx.map(q => q + 1).join("·"); l.e.firstChild.textContent = l.all; l.e.setAttribute("aria-label", `${l.all}번 ${l.e.lastChild.textContent}`) }); frame();
+    layer.replaceChildren(); labels = [];
+    stops.forEach((s, i) => { const l = labels.find(q => q.k === s.k); if (l) { l.idx.push(i); return } const e = document.createElement("button"); e.type = "button"; e.className = "pin"; e.innerHTML = `<i></i><b>${s.name}</b>`; const n = { k: s.k, e, idx: [i], v: W[s.k] }; e.onclick = () => onPick && onPick(n.idx.find(q => q > at) ?? n.idx[0]); layer.append(e); labels.push(n) });
+    labels.forEach(l => { l.all = l.idx.map(q => q + 1).join("·"); l.e.firstChild.textContent = l.all; l.e.setAttribute("aria-label", `${l.all}번 ${l.e.lastChild.textContent}`) }); frame();
   }
-  function frame() { if (!day) return; const a = cam.aspect, w = Math.max(day.size.x, 9) + 12, h = Math.max(day.size.z, 9) * .8 + 12, f = 2 * Math.tan(cam.fov * Math.PI / 360); tdist = Math.min(150, Math.max(h / f, w / f / a) * 1.02) }
-  const place = () => { const q = day.curve.getPoint(Math.min(u, 1)), d = day.curve.getTangent(Math.min(Math.max(u, .001), .999)); cr.position.copy(q).y += .1; cr.rotation.set(0, -Math.atan2(d.z, d.x), Math.asin(T.MathUtils.clamp(d.y, -.5, .5)) * .7, "YXZ"); tube.geometry.setDrawRange(0, Math.floor(u * 700) * 36) };
-  const mark = i => { labels.forEach(l => { const on = l.idx.includes(i); l.e.classList.toggle("now", on); l.e.firstChild.textContent = on ? i + 1 : l.all; l.e.classList.toggle("past", l.idx.every(q => q < i)) }); if (i !== last) { last = i; onStop && onStop(i) } };
-  const ro = new ResizeObserver(() => { const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); frame() }); ro.observe(canvas.parentElement);
-  let dx = null; canvas.addEventListener("pointerdown", e => { dx = e.clientX; canvas.setPointerCapture(e.pointerId) }); canvas.addEventListener("pointermove", e => { if (dx !== null) { yaw = T.MathUtils.clamp(yaw - (e.clientX - dx) * .006, -1.5, 1.5); dx = e.clientX } }); for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => dx = null);
-  const v = new T.Vector3(); let vis = false, prev = 0, tt = 0;
-  new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis) { prev = 0; requestAnimationFrame(tick) } }, { rootMargin: "80px" }).observe(canvas);
-  let running = false; const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function frame() { if (!day) return; const uh = Math.max(160, VH - inset.t - inset.b), w = Math.max(day.size.x, 9) + 9, h = Math.max(day.size.z, 9) * .85 + 9, f = 2 * Math.tan(cam.fov * Math.PI / 360); tdist = T.MathUtils.clamp(Math.max(h / (f * uh / VH), w / (f * VW / VH)), 42, 170) }
+  const place = back => { const q = day.curve.getPoint(Math.min(u, 1)), d = day.curve.getTangent(Math.min(Math.max(u, .001), .999)); if (back) d.negate(); cr.position.copy(q).y += .1; cr.rotation.set(0, -Math.atan2(d.z, d.x), Math.asin(T.MathUtils.clamp(d.y, -.5, .5)) * .7, "YXZ"); beam.position.copy(cr.position).addScaledVector(d, 2.1).y += .35; tube.geometry.setDrawRange(0, Math.floor(line * 700) * 36) };
+  const mark = () => { layer.classList.toggle("near", at >= 0); labels.forEach(l => { const on = l.idx.includes(at); l.e.classList.toggle("now", on); l.e.firstChild.textContent = on ? at + 1 : l.all; l.e.tabIndex = at >= 0 && !on ? -1 : 0 }) };
+  const size = () => { VW = canvas.parentElement.clientWidth; VH = canvas.parentElement.clientHeight; if (!VW || !VH) return; inset = pad(); R.setSize(VW, VH, false); cam.aspect = VW / VH; cam.setViewOffset(VW, VH, 0, (inset.b - inset.t) / 2, VW, VH); cam.updateProjectionMatrix(); frame() };
+  new ResizeObserver(size).observe(canvas.parentElement);
+  let dx = null; canvas.addEventListener("pointerdown", e => { dx = e.clientX; canvas.setPointerCapture(e.pointerId) }); canvas.addEventListener("pointermove", e => { if (dx !== null) { yaw = T.MathUtils.clamp(yaw - (e.clientX - dx) * .006, -2, 2); dx = e.clientX } }); for (const k of ["pointerup", "pointercancel"]) canvas.addEventListener(k, () => dx = null);
+  const v = new T.Vector3(); let vis = false, prev = 0, tt = 0, slow = 0, seen = 0, looping = false; const still = matchMedia("(prefers-reduced-motion: reduce)");
+  new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && !looping) { prev = 0; looping = true; requestAnimationFrame(tick) } }).observe(canvas);
   function tick(t) {
-    if (!vis) { running = false; return } if (running && t === prev) return; running = true;
-    const dt = prev ? Math.min(.05, (t - prev) / 1000) : .016; prev = t; if (!still.matches) tt += dt;
+    if (!vis) { looping = false; return }
+    const raw = prev ? (t - prev) / 1000 : .016, dt = Math.min(.05, raw), calm = still.matches, ease = k => calm ? 1 : 1 - Math.exp(-dt * k); prev = t; if (!calm) tt += dt;
+    if (seen++ > 20 && raw < .5 && raw > .034) { if (++slow === 45 && dpr > 1) { dpr = Math.max(1, dpr * .7); R.setPixelRatio(dpr); size(); slow = 0 } } else if (slow) slow -= .5; // 느린 휴대폰에서는 해상도를 낮춘다
+    hour += (wantHour - hour) * ease(1.9); wet += (wantWet - wet) * ease(2); light();
     if (day) {
-      if (playing) { if (hold > 0) hold -= dt; else { const nx = day.us.findIndex((q, i) => i > last), goal = nx < 0 ? 1 : day.us[nx], leg = Math.max(.02, goal - (day.us[Math.max(last, 0)] || 0)); u = Math.min(goal, u + dt * Math.max(.05, Math.min(.16, leg / 1.6))); if (u >= goal - 1e-6) { if (nx >= 0) { mark(nx); hold = 2.1 } if (last >= day.stops.length - 1) { playing = false; onDone && onDone() } } } }
-      place(); const near = labels.find(l => l.idx.includes(last)); const f = playing ? .16 : 0;
-      v.copy(tgt).lerp(cr.position, f); look.lerp(v, 1 - Math.exp(-dt * 2.2)); dist += (tdist * zoom * (playing ? .93 : 1) - dist) * (1 - Math.exp(-dt * 2));
-      if (day.kind === "in") { const k = Math.min(1, fly += dt / 3.2), e = 1 - (1 - k) ** 2; ap.visible = true; ap.position.set(W.airport.x - 22 * (1 - e) - 1.6, .55 + 12 * (1 - e), W.airport.z + 1.1 - 9 * (1 - e)); ap.rotation.set(0, -.38 * (1 - e), -.2 * (1 - e)) }
-      else if (day.kind === "out" && last >= day.stops.length - 1) { fly += dt / 4; const e = Math.min(1, fly) ** 2; ap.position.set(W.airport.x - 1.6 + 5 * fly + 24 * e, .55 + 14 * e, W.airport.z + 1.1 - 12 * e); ap.rotation.set(0, .3 * e, .32 * Math.min(1, fly * 2)); ap.visible = fly < 1.15 }
-      else { ap.visible = true; ap.position.set(W.airport.x - 1.6, .55, W.airport.z + 1.1); ap.rotation.set(0, 0, 0) }
+      let back = false; if (mv) { mv.t = calm ? 1 : Math.min(1, mv.t + dt / mv.d); const e = mv.t < .5 ? 2 * mv.t * mv.t : 1 - (2 - 2 * mv.t) ** 2 / 2; u = mv.a + (mv.b - mv.a) * e; back = mv.b < mv.a; if (mv.t >= 1) mv = null }
+      line += ((at < 0 ? 1 : u) - line) * (at < 0 ? ease(2.5) : line > u + .002 ? ease(6) : 1); place(back && mv);
+      const near = at >= 0; v.copy(near ? cr.position : tgt); look.lerp(v, fresh ? 1 : ease(near ? 3 : 2)); dist += ((near ? Math.min(tdist, 44) : tdist) - dist) * (fresh ? 1 : ease(1.9)); el += ((near ? .56 : .86) - el) * ease(1.9); turn += ((near ? (at % 2 ? .32 : -.26) : 0) - turn) * ease(1.4); fresh = false;
+      if (day.kind === "in" && fly < 1) { const k = fly = calm ? 1 : Math.min(1, fly + dt / 3.2), e = 1 - (1 - k) ** 2; ap.position.set(W.airport.x - 22 * (1 - e) - 1.6, .55 + 12 * (1 - e), W.airport.z + 1.1 - 9 * (1 - e)); ap.rotation.set(0, -.38 * (1 - e), -.2 * (1 - e)) }
+      else if (day.kind === "out" && at >= day.stops.length - 1 && !mv && !calm) { fly += dt / 4; const e = Math.min(1, fly) ** 2; ap.position.set(W.airport.x - 1.6 + 5 * fly + 24 * e, .55 + 14 * e, W.airport.z + 1.1 - 12 * e); ap.rotation.set(0, .3 * e, .32 * Math.min(1, fly * 2)); ap.visible = fly < 1.15 }
+      else { ap.visible = true; ap.position.set(W.airport.x - 1.6, .55, W.airport.z + 1.1); ap.rotation.set(0, 0, 0); if (day.kind === "out") fly = 0 }
     }
-    const el = .74, ya = yaw; cam.position.set(look.x + Math.sin(ya) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, look.z + Math.cos(ya) * Math.cos(el) * dist); cam.lookAt(look);
-    if (!still.matches) { for (let i = 0; i < wp.count; i++) wp.setY(i, Math.sin(tt * 1.1 + base[i]) * .07); wp.needsUpdate = true; if (whale) { const a = tt * .6; whale.position.set(Math.cos(a) * 1, 1.3 + Math.sin(a * 2) * .15, Math.sin(a) * .5); whale.rotation.y = -a - Math.PI / 2 } clouds.forEach((g, i) => { g.position.x += dt * .35; if (g.position.x > 60) g.position.x = -60 }) }
-    R.render(S, cam);
-    const w = canvas.clientWidth, h = canvas.clientHeight, used = [];
-    labels.map(l => { v.copy(l.v); v.y += 2.7; v.project(cam); return { l, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, p: l.idx.includes(last) ? 1 : 0 } }).sort((a, b) => b.p - a.p || a.y - b.y).forEach(q => { const bw = q.l.e.offsetWidth / 2 + 3, bh = q.l.e.offsetHeight + 3; q.x = T.MathUtils.clamp(q.x, bw + 4, w - bw - 4); let x = q.x, y = q.y; const free = (a, b) => b > bh + 2 && b < h - 2 && a > bw && a < w - bw && !used.some(r => Math.abs(r.x - a) < r.w + bw && Math.abs(r.y - b) < bh); if (!free(x, y)) { const c = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -2], [0, 2], [2, 0], [-2, 0]].map(([a, b]) => [q.x + a * (bw * 2 + 8), q.y + b * bh]).find(([a, b]) => free(a, b)); if (c) [x, y] = c } q.x = x; used.push({ x: q.x, y, w: bw }); q.l.e.style.transform = `translate(-50%,-100%) translate(${q.x.toFixed(1)}px,${y.toFixed(1)}px)` });
+    const ya = yaw + turn; cam.position.set(look.x + Math.sin(ya) * Math.cos(el) * dist, look.y + Math.sin(el) * dist, look.z + Math.cos(ya) * Math.cos(el) * dist); cam.lookAt(look);
+    const lo = T.MathUtils.smoothstep(el, .56, .86); S.fog.near = dist * (1.02 + .04 * lo); S.fog.far = dist * (1.95 - .42 * lo);
+    if (!calm) { for (let i = 0; i < wp.count; i++) wp.setY(i, Math.sin(tt * (1.1 + wet) + base[i]) * (.07 + wet * .07)); wp.needsUpdate = true; if (whale) { const a = tt * .6; whale.position.set(Math.cos(a) * 1, 1.3 + Math.sin(a * 2) * .15, Math.sin(a) * .5); whale.rotation.y = -a - Math.PI / 2 } clouds.forEach(g => { g.position.x += dt * .35; if (g.position.x > 60) g.position.x = -60 }) }
+    clouds.forEach(g => g.visible = at < 0); drops.visible = wet > .02; if (drops.visible) { rs.forEach((r, i) => { if (!calm) { r[1] -= dt * 34 * r[3]; if (r[1] < 0) r[1] += 30 } const x = look.x + r[0], y = r[1], z = look.z + r[2]; rp.set([x, y, z, x + .16, y + 1.5 * r[3], z], i * 6) }); rg.attributes.position.needsUpdate = true }
+    R.render(S, cam); if (seen === 2) canvas.classList.add("ready");
+    const used = [], top = inset.t, bot = VH - inset.b;
+    labels.map(l => { v.copy(l.v); v.y += 2.7; v.project(cam); return { l, x: (v.x + 1) / 2 * VW, y: (1 - v.y) / 2 * VH, p: l.idx.includes(at) ? 1 : 0 } }).sort((a, b) => b.p - a.p || a.y - b.y).forEach(q => { if (at >= 0 && !q.p) return; const bw = q.l.e.offsetWidth / 2 + 3, bh = q.l.e.offsetHeight + 3; q.x = T.MathUtils.clamp(q.x, bw + 4, VW - bw - 4); q.y = T.MathUtils.clamp(q.y, top + bh + 3, bot - 3); let x = q.x, y = q.y; const free = (a, b) => b > top + bh + 2 && b < bot - 2 && a > bw && a < VW - bw && !used.some(r => Math.abs(r.x - a) < r.w + bw && Math.abs(r.y - b) < bh); if (!free(x, y)) { const c = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -2], [0, 2], [2, 0], [-2, 0]].map(([a, b]) => [q.x + a * (bw * 2 + 8), q.y + b * bh]).find(([a, b]) => free(a, b)); if (c) [x, y] = c } used.push({ x, y, w: bw }); q.l.e.style.transform = `translate(-50%,-100%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` });
     requestAnimationFrame(tick);
   }
-  const api = {
-    setDay(stops, kind, go) { build(stops, kind); if (!go || still.matches) { u = 1; last = -1; fly = 1; playing = false; if (!look.lengthSq()) { look.copy(tgt); dist = tdist } return } u = 0; last = -1; fly = 0; hold = kind === "in" ? 2.6 : 1.2; mark(0); playing = !still.matches; if (still.matches) { u = 1; fly = 1 } if (!look.lengthSq()) { look.copy(tgt); dist = tdist * 1.5 } },
-    play() { if (last < 0 || last >= day.stops.length - 1) { u = 0; last = -1; fly = day.kind === "in" ? 1 : 0; hold = .8; mark(0) } playing = true }, pause() { playing = false },
-    seek(i) { u = day.us[i]; fly = day.kind === "in" ? 1 : 0; hold = 2.1; mark(i) }, turn(d) { yaw = T.MathUtils.clamp(yaw + d, -1.5, 1.5) }, zoom(d) { zoom = T.MathUtils.clamp(zoom * d, .45, 1.3) }, get playing() { return playing }
+  return {
+    setDay(stops, kind, rain) { build(stops, kind); at = -1; u = 0; line = 0; mv = null; yaw = 0; fly = kind === "in" ? 0 : kind === "out" ? 0 : 1; wantHour = Math.max(8.5, Math.min(16, stops[0].h)); if (fresh) hour = wantHour; wantWet = rain ? 1 : 0; mark() },
+    go(i) { at = i; yaw = 0; const b = i < 0 ? 0 : day.us[i]; mv = Math.abs(b - u) < .001 ? null : { a: u, b, t: 0, d: T.MathUtils.clamp(Math.abs(b - u) * 5, .7, 2.4) }; if (day.kind === "in") fly = 1; wantHour = i < 0 ? Math.max(8.5, Math.min(16, day.stops[0].h)) : day.stops[i].h; mark() },
+    size
   };
-  return api;
 }
