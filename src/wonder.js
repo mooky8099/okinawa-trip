@@ -11,8 +11,8 @@ function stage(canvas, fov, onTap, pad = () => [0, 0]) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); let dpr = Math.min(devicePixelRatio || 1, 1.75); R.setPixelRatio(dpr);
   const S = new T.Scene(), cam = new T.PerspectiveCamera(fov, 1, .05, 400); cam.rotation.order = "YXZ";
   const g = { R, S, cam, yaw: 0, pitch: 0, vy: 0, vp: 0, drag: false, idle: 0, W: 1, H: 1, on: true, t: 0, lim: [-1, 1], aim: null };
-  const size = () => { g.W = canvas.clientWidth; g.H = canvas.clientHeight; if (!g.W || !g.H) return; R.setSize(g.W, g.H, false); cam.aspect = g.W / g.H; cam.fov = g.W > g.H ? fov * .8 : fov; if (g.fov) cam.fov = g.fov; cam.setViewOffset(g.W, g.H, ...pad(), g.W, g.H); cam.updateProjectionMatrix(); g.k = 2 * Math.tan(cam.fov * PI / 360) / g.H };
-  const ro = new ResizeObserver(size); ro.observe(canvas); size();
+  const size = () => { const [, py] = pad(); g.bot = canvas.clientHeight - (py ? py * 2 + 66 : 0); g.W = canvas.clientWidth; g.H = canvas.clientHeight; if (!g.W || !g.H) return; R.setSize(g.W, g.H, false); cam.aspect = g.W / g.H; cam.fov = g.W > g.H ? fov * .8 : fov; if (g.fov) cam.fov = g.fov; cam.setViewOffset(g.W, g.H, ...pad(), g.W, g.H); cam.updateProjectionMatrix(); g.k = 2 * Math.tan(cam.fov * PI / 360) / g.H };
+  g.fit = size; const ro = new ResizeObserver(size); ro.observe(canvas); size();
   let px, py, sx, sy, mv;
   canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); px = sx = e.clientX; py = sy = e.clientY; mv = 0; g.drag = true; g.aim = null; g.vy = g.vp = 0 };
   canvas.onpointermove = e => { if (!g.drag) return; const dx = (e.clientX - px) * g.k, dy = (e.clientY - py) * g.k; px = e.clientX; py = e.clientY; mv = Math.max(mv, Math.hypot(px - sx, py - sy)); g.yaw += dx; g.pitch += dy; g.vy = dx; g.vp = dy; g.idle = 0 };
@@ -118,8 +118,8 @@ export function dive(canvas, kind, { onFind, pad }) {
   function burst(p, n = 9) { for (let i = 0; i < n; i++) { const b = bs[bi++ % BN]; b.p.copy(p).add(V.set((r() - .5) * .6, (r() - .5) * .5, (r() - .5) * .6)); b.s = .02 + r() * .055; b.v = .8 + r() * .9 } }
   acts.push(dt => bs.forEach((b, i) => { if (b.s) { b.p.y += b.v * dt; b.p.x += Math.sin(g.t * 5 + i) * dt * .15; if (b.p.y > top) b.s = 0 } M.compose(b.p, Q.identity(), V.setScalar(b.s || .0001)); bub.setMatrixAt(i, M); bub.instanceMatrix.needsUpdate = true }));
   const ring = new T.Mesh(new T.RingGeometry(.93, 1, 48), new T.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0, depthTest: false, fog: false })); ring.renderOrder = 9; S.add(ring); let rk = 0, rp = null;
-  const pop = p => { rp = () => p; rk = 1; burst(p, 14) };
-  acts.push(dt => { if (rk <= 0) { ring.material.opacity = 0; return } rk -= dt * (ring.hold ? .3 : 1.1); const p = rp(); ring.position.copy(p); ring.quaternion.copy(cam.quaternion); const d = p.distanceTo(cam.position); ring.scale.setScalar(d * (ring.hold ? .13 + Math.sin(g.t * 6) * .012 : .1 + (1 - rk) * .22)); ring.material.opacity = Math.max(0, Math.min(1, rk * 1.6)) });
+  const pop = p => { ring.hold = 0; g.aim = null; rp = () => p; rk = 1; burst(p, 14) };
+  acts.push(dt => { if (rk <= 0) { ring.material.opacity = 0; return } if (!ring.hold) rk -= dt * 1.1; const p = rp(); ring.position.copy(p); ring.quaternion.copy(cam.quaternion); const d = p.distanceTo(cam.position); ring.scale.setScalar(d * (ring.hold ? .13 + Math.sin(g.t * 6) * .012 : .1 + (1 - rk) * .22)); ring.material.opacity = Math.max(0, Math.min(1, rk * 1.6)) });
   // 헤엄
   const put = (o, p, q) => { V.copy(q).sub(p); o.position.copy(p); o.rotation.set(0, Math.atan2(-V.z, V.x), Math.atan2(V.y, Math.hypot(V.x, V.z)) * .7, "YXZ") };
   const swim = (o, path, sp, ph = 0) => { const a = new T.Vector3(), b = new T.Vector3(); acts.push(() => { const t = g.t * sp + ph; path(t, a); path(t + .02, b); put(o, a, b) }); path(ph, a); path(ph + .02, b); put(o, a, b) };
@@ -177,7 +177,7 @@ export function dive(canvas, kind, { onFind, pad }) {
   let y0 = calm.matches ? 0 : 1; cam.position.y = y0 * (top - .4);
   if (y0) for (let i = 0; i < 60; i++) { const b = bs[bi++ % BN], a = r() * 6.3, d = 1 + r() * 2.6; b.p.set(Math.cos(a) * d, r() * (top + 1) - 2, -Math.abs(Math.sin(a) * d) - .3); b.s = .02 + r() * .1; b.v = 1.2 + r() * 1.6 }
   g.run(dt => { U.t.value = g.t; if (y0 > 0) { y0 = Math.max(0, y0 - dt / 2.4); const e = y0 * y0 * (3 - 2 * y0); cam.position.y = e * (top - .4) } if (!g.drag && !g.aim && g.idle > 3 && !calm.matches) g.yaw += dt * .025 * Math.min(1, g.idle - 3); acts.forEach(f => f(dt)); cam.rotation.set(g.pitch + Math.sin(g.t * .7) * .012 - y0 * .35, g.yaw, Math.sin(g.t * .5) * .014); if (Math.random() < dt * .5) burst(V.set((r() - .5) * 8, floor, -2 - r() * 6).clone(), 3) });
-  return { stop: g.stop, point(id) { const s = spots[id]; g.aim = () => { const p = s.at()[0], dx = p.x - cam.position.x, dy = p.y - cam.position.y, dz = p.z - cam.position.z; return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)) - .06] }; ring.hold = 1; rk = 1; rp = () => s.at()[0]; clearTimeout(g.at); g.at = setTimeout(() => { g.aim = null; ring.hold = 0; g.idle = 0 }, 3600) }, g };
+  return { stop: g.stop, point(id) { const s = spots[id]; g.aim = () => { const p = s.at()[0], dx = p.x - cam.position.x, dy = p.y - cam.position.y, dz = p.z - cam.position.z; return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)) - .06] }; ring.hold = 1; rk = 1; rp = () => s.at()[0]; clearTimeout(g.at); g.at = setTimeout(() => { g.aim = null; g.idle = 0 }, 20000) }, g };
 }
 
 /* ---------- 별하늘 ---------- */
@@ -213,7 +213,7 @@ export function sky(canvas, layer, { names, pad }) {
   // 이름표
   const tag = {}, mkTag = (id, text, cls = "") => { const e = document.createElement("span"); e.className = "sk " + cls; e.textContent = text; layer.append(e); tag[id] = e }; layer.replaceChildren(); for (const id in names) if (mid[id]) mkTag(id, names[id], id === "Cru" ? "hot" : ""); const nesw = { n: [0, "북"], e: [PI / 2, "동"], s: [PI, "남"], w: [-PI / 2, "서"] }; for (const k in nesw) mkTag(k, nesw[k][1], "dir");
   const v = new T.Vector3(); let sel = "Cru", gy = null, off = 0;
-  const show = (e, c) => { const ok = c && c[0] > -40 && c[0] < g.W + 40 && c[1] > 80 && c[1] < g.H; e.style.opacity = ok ? 1 : 0; if (ok) e.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%)` };
+  const show = (e, c) => { const ok = c && c[0] > -40 && c[0] < g.W + 40 && c[1] > 80 && c[1] < g.bot; e.style.opacity = ok ? 1 : 0; if (ok) e.style.transform = `translate(${c[0]}px,${c[1]}px) translate(-50%,-50%)` };
   const dirOf = id => v.copy(mid[id]).applyMatrix4(G.matrix).clone();
   // 휴대폰 방향: 화면이 바라보는 하늘을 그대로 보여 준다
   const qx = new T.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), eu = new T.Euler(), qq = new T.Quaternion(), zq = new T.Quaternion(), zz = new T.Vector3(0, 0, 1); let got = 0;

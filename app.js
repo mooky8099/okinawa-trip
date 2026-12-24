@@ -173,14 +173,14 @@ const btn = () => { $("#mplay").innerHTML = icon(timer ? "pause" : "play"); $("#
 function stopPlay() { clearInterval(timer); timer = 0; btn() }
 function play() { stopPlay(); card(at >= cur.length - 1 ? 0 : at + 1); timer = setInterval(() => { if (at >= cur.length - 1) stopPlay(); else card(at + 1) }, 4600); btn() }
 $("#mplay").onclick = () => timer ? stopPlay() : play(); $("#mprev").onclick = () => { stopPlay(); card(at - 1) }; $("#mnext").onclick = () => { stopPlay(); card(at + 1) }; $("#mprev").innerHTML = icon("prev"); $("#mnext").innerHTML = icon("next"); btn();
-addEventListener("keydown", e => { if (!$("#v-home").classList.contains("on") || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault(); stopPlay(); card(at + (e.key === "ArrowRight" ? 1 : -1)) });
+addEventListener("keydown", e => { if ($("#won").open) return; if (!$("#v-home").classList.contains("on") || e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault(); stopPlay(); card(at + (e.key === "ArrowRight" ? 1 : -1)) });
 addEventListener("resize", () => { if (at >= -1 && $("#v-home").classList.contains("on")) card(at, true) });
 document.addEventListener("visibilitychange", () => document.hidden && stopPlay());
 ride(); if (trip) card(nowCard(), true);
 /* 카드에 맞춰 바닷속이나 별하늘로 가는 문을 띄운다 */
 function doorOf(d, t) { return t === "푸른 동굴 스노클링" ? ["dive/reef", "바닷속으로 뛰어들기"] : t === "츄라우미 수족관" ? ["dive/tank", "수조 앞에 서 보기"] : t === "저녁" && d < 3 ? ["sky/" + d, "이날 밤하늘 보기"] : null }
 function wow(i) { const d = i >= 0 && i < cur.length && !$("#isle").classList.contains("nogl") && doorOf(mday, cur[i].s[1]), a = $("#wow"); a.hidden = !d; if (d) { a.href = "#" + d[0]; a.textContent = d[1] } }
-const lib = () => import("./island.js?v=9f5bcaaf");
+const lib = () => import("./island.js?v=65cb3b59");
 let W = null, under = null;
 async function wonder(kind, n) {
   const box = $("#won"), sky = kind === "sky", found = store.get("okinawa-found") || {}, real = store.get("okinawa-real") || {}, chips = $("#wchips"), cap = $("#wcap");
@@ -196,28 +196,29 @@ async function wonder(kind, n) {
     const draw = () => { const c = ids.filter(x => found[key(x)]).length; $("#ws").textContent = c === ids.length ? "모두 찾았습니다" : `${ids.length}가지 가운데 ${c}가지 찾음`; ids.forEach((x, i) => { const b = chips.children[i], f = found[key(x)]; b.textContent = f ? D.l[x][0] : "?"; b.className = f ? "got" : ""; b.setAttribute("aria-label", f ? D.l[x][0] : `아직 못 찾은 것 ${i + 1}, 귀띔 보기`) }) };
     const tell = x => { const e = D.l[x], q = key(x), first = !found[q]; found[q] = 1; store.set("okinawa-found", found); hint = null; draw(); const done = first && ids.every(y => found[key(y)]);
       say(e[0] + (e[1] ? ` <span lang="ja">${e[1]}</span>` : ""), e[3] + (done ? `<br><strong>${D.all}</strong>` : ""), trip && x !== "family" ? `<button id="wreal" aria-pressed="${!!real[q]}">${real[q] ? "진짜로 봤음" : "진짜로 봤어요"}</button>` : ""); const r = $("#wreal"); if (r) r.onclick = () => { real[q] = !real[q]; store.set("okinawa-real", real); r.setAttribute("aria-pressed", real[q]); r.textContent = real[q] ? "진짜로 봤음" : "진짜로 봤어요" } };
-    chips.innerHTML = ids.map(() => "<button></button>").join(""); chips.setAttribute("aria-label", "찾을 생물"); [...chips.children].forEach((b, i) => b.onclick = () => { b.scrollIntoView({ block: "nearest", inline: "center" }); const x = ids[i]; if (me.point) me.point(x); if (found[key(x)] || hint === x || !me.point) tell(x); else { hint = x; say("귀띔", D.l[x][2] + " 노란 고리 안을 눌러 보세요.") } });
+    chips.innerHTML = ids.map(() => "<button></button>").join(""); chips.setAttribute("aria-label", "찾을 생물"); [...chips.children].forEach((b, i) => b.onclick = () => { b.scrollIntoView({ block: "nearest", inline: "center" }); const x = ids[i]; if (me.point) me.point(x); if (found[key(x)] || hint === x || !me.point) tell(x); else { hint = x; say("귀띔", D.l[x][2] + " 노란 고리를 눌러 보세요.") } });
     draw(); say(D.o, D.s); try { Object.assign(me, lb.dive(can, k, { onFind: tell, pad })) } catch (e) { console.warn(e); say("이 기기에서는 3D가 열리지 않습니다", "대신 아래 물음표를 누르면 생물 이야기를 읽을 수 있습니다.") }
   } else {
-    const d = Math.max(0, Math.min(3, +n || 0)), at = m => Date.UTC(2027, 4, 26 + d, 0, m) - 9 * 36e5, inp = $("#wr"), c = clock(), now = c.getUTCHours() * 60 + c.getUTCMinutes(), live = trip && d === -left && now >= 1170 && now <= 1410; let id = "Cru", m = live ? now : 1240;
-    $("#wt").textContent = `5월 ${26 + d}일 밤, 온나손의 하늘`; const T = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+    const d = Math.max(0, Math.min(3, +n || 0)), at = m => Date.UTC(2027, 4, 26 + d, 0, m) - 9 * 36e5, inp = $("#wr"), c = clock(), now = c.getUTCHours() * 60 + c.getUTCMinutes(), live = trip && d === -left && now >= 1170 && now <= 1410; let id = "Dip", m = live ? now : 1240;
+    $("#wt").textContent = `5월 ${26 + d}일 밤하늘`; const T = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
     const look = { s: "남", n: "북", e: "동", w: "서" }, side = a => ["북", "북동", "동", "남동", "남", "남서", "서", "북서"][Math.round(a / 45) % 8];
-    const talk = () => { const t = at(m), s = lb.altaz(lb.STAR.sun, t)[0], q = lb.STAR.cru.map(v => lb.altaz(v, t)), hi = q[0][0], lo = q[3][0], dusk = s > -6 ? "아직 하늘이 밝아 별이 거의 안 보입니다. " : s > -12 ? "밝은 별부터 하나씩 켜지는 때입니다. " : "";
-      if (id === "Cru") say("남십자성", hi < 1 ? "바다 밑으로 내려갔습니다. 시각을 20시 40분쯤으로 돌려 보세요." : dusk + (lo > 0 ? `네 별이 모두 수평선 위에 있습니다. 맨 위 별이 ${hi.toFixed(0)}도, 팔을 뻗어 쥔 주먹 반 개 높이입니다.` : `맨 위 별이 ${hi.toFixed(0)}도 높이에 있고, 맨 아래 별은 바다에 잠겼습니다.`) + " 한국에서는 1년 내내 볼 수 없습니다. 남쪽 바다가 트이고 구름이 없어야 보입니다.");
-      if (id === "Dip") say("북두칠성", dusk + "국자 손잡이의 휜 선을 그대로 이으면 주황색 별 아르크투루스, 더 이으면 하얀 스피카가 나옵니다. 스피카에서 남쪽 바다로 곧장 내려가면 남십자성입니다.");
-      if (id === "Sco") say("전갈자리", dusk + "남동쪽에서 올라옵니다. 붉은 별 안타레스가 심장이고, 밤이 깊을수록 꼬리의 갈고리까지 다 드러납니다.");
-      if (id === "Jup") { const p = lb.altaz(lb.STAR.jup, t); say("목성", p[0] < 1 ? "바다 밑으로 졌습니다." : `${side(p[1])}쪽 하늘에서 가장 밝고 깜빡이지 않는 점입니다. 쌍안경이 있으면 옆에 붙은 달들이 보입니다.`) } };
-    const set = () => { $("#wh").textContent = T(m); inp.setAttribute("aria-valuetext", T(m)); if (me.set) me.set(at(m)); $("#ws").textContent = m < 1230 ? "해는 19시 15분쯤 집니다" : "이 시각 달은 아직 뜨지 않았습니다" };
+    const talk = () => { const t = at(m), s = lb.altaz(lb.STAR.sun, t)[0], hi = lb.altaz(lb.STAR.cru[0], t)[0], dusk = s > -6 ? "아직 하늘이 밝아 별이 거의 안 보입니다. " : s > -12 ? "밝은 별부터 하나씩 켜지는 때입니다. " : "";
+      if (id === "Cru") say("남십자성", hi < 1 ? "바다 밑으로 내려갔습니다. 시각을 20시 40분쯤으로 돌려 보세요." : dusk + `한국에서는 1년 내내 볼 수 없는 별입니다. 20시 40분쯤 가장 높은데도 주먹 반 개 높이(6도)입니다. 맨 아래 별은 수평선에 걸려 있으니 위의 세 별을 찾으세요. <strong>온나손은 남쪽이 육지라 가리기 쉽습니다.</strong> 이토만처럼 남쪽 바다가 트인 해안에서 봅니다.`);
+      if (id === "Dip") say("북두칠성", dusk + "국자 손잡이의 휜 선을 그대로 이으면 주황색 별 아르크투루스, 더 이으면 하얀 스피카가 나옵니다. 온나손 해변에서도 북쪽 하늘 높이 보입니다.");
+      if (id === "Sco") say("전갈자리", dusk + "남동쪽 산 위로 올라오니 밤 10시쯤이 보기 좋습니다. 붉은 별 안타레스가 심장이고, 은하수가 꼬리를 지나갑니다.");
+      if (id === "Jup") { const p = lb.altaz(lb.STAR.jup, t); say("목성", p[0] < 1 ? "바다 밑으로 졌습니다." : `${side(p[1])}쪽 하늘에서 가장 밝고 깜빡이지 않는 점입니다. 리조트 해변에서 바다 쪽을 보면 바로 찾습니다. 쌍안경이 있으면 옆에 붙은 달들이 보입니다.`) } };
+    const set = () => { $("#wh").textContent = T(m); inp.setAttribute("aria-valuetext", T(m)); if (me.set) me.set(at(m)); if (me.set) $("#ws").textContent = m < 1230 ? "해는 19시 15분쯤 집니다" : "달은 자정 무렵에야 뜹니다" };
     const touch = matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
-    chips.setAttribute("aria-label", "찾아볼 별"); chips.innerHTML = Object.keys(SKYT).map(k => `<button data-s="${k}">${SKYT[k]}</button>`).join("") + (touch ? `<button id="wg">하늘에 대고 찾기</button>` : "");
+    chips.setAttribute("aria-label", "찾아볼 별"); chips.innerHTML = Object.keys(SKYT).map(k => `<button data-s="${k}">${SKYT[k]}</button>`).join(""); if (touch) chips.insertAdjacentHTML("afterbegin", `<button id="wg">하늘에 대고 찾기</button>`);
     const mark = () => chips.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id));
     try { Object.assign(me, lb.sky(can, $("#wpins"), { names: SKYN, pad })) } catch (e) { console.warn(e) }
-    inp.value = m; inp.oninput = () => { m = +inp.value; set(); talk() }; chips.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { id = b.dataset.s; if (me.aim) me.aim(id); mark(); talk() });
-    set(); mark(); talk(); if (me.aim) me.aim(id, true); $("#wg") && ($("#wg").onclick = async e => { const b = e.currentTarget; try { const on = await me.gyro(); b.textContent = on ? "손가락으로 보기" : "하늘에 대고 찾기"; if (on) say("휴대폰을 하늘로 들어 보세요", "화면에 보이는 별이 그 방향의 진짜 별입니다. 방향이 어긋나면 휴대폰을 8자로 몇 번 돌려 주세요.") } catch (x) { say("방향을 읽지 못했습니다", x === 1 ? "동작 센서를 허용해야 합니다. 손가락으로 끌어서 볼 수 있습니다." : "이 기기는 방향 센서를 쓸 수 없습니다. 손가락으로 끌어서 보세요.") } });
+    inp.value = m; inp.oninput = () => { m = +inp.value; set(); talk() }; chips.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { id = b.dataset.s; if (me.aim) me.aim(id); mark(); talk(); if (me.g) me.g.fit() });
+    set(); mark(); talk(); if (me.g) me.g.fit(); if (me.aim) me.aim(id, true); else $("#ws").textContent = "이 기기에서는 3D 하늘이 열리지 않아 글로만 안내합니다"; $("#wg") && ($("#wg").onclick = async e => { const b = e.currentTarget; try { const on = await me.gyro(); b.textContent = on ? "손가락으로 보기" : "하늘에 대고 찾기"; if (on) say("휴대폰을 하늘로 들어 보세요", "화면에 보이는 별이 그 방향의 진짜 별입니다. 방향이 어긋나면 휴대폰을 8자로 몇 번 돌려 주세요. 밤에는 물가에서 떨어진 밝은 곳에서 봅니다.") } catch (x) { say("방향을 읽지 못했습니다", x === 1 ? "동작 센서를 허용해야 합니다. 손가락으로 끌어서 볼 수 있습니다." : "이 기기는 방향 센서를 쓸 수 없습니다. 손가락으로 끌어서 보세요.") } });
   }
 }
 function surface() { if (W && W.stop) W.stop(); W = null; document.body.classList.remove("deep"); if ($("#won").open) $("#won").close() }
 const leave = () => { if (under !== null) history.back(); else location.hash = "" };
+$("#won").addEventListener("keydown", e => { const g = W && W.g, d = { ArrowLeft: [.16, 0], ArrowRight: [-.16, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (!g || !d || e.target.id === "wr") return; e.preventDefault(); g.aim = null; g.idle = 0; g.yaw += d[0]; g.pitch += d[1] });
 $("#wclose").onclick = leave; $("#won").addEventListener("cancel", e => { e.preventDefault(); leave() });
 
 let loading = false;
