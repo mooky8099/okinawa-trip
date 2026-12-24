@@ -111,7 +111,7 @@ $("#swapb").onclick = () => { store.set("okinawa-swap", !swapped); location.relo
 const nextUp = () => { if (trip) return; const c = CHECKS.find(c => !done[c[1]]); $("#next").hidden = left < 0; $("#next").innerHTML = c ? `<span>다음 할 일</span> ${c[1]}` : "준비 끝, 떠날 일만 남았습니다" };
 const done = store.get("okinawa-checks") || {};
 const prog = () => { nextUp(); $("#pbar").style.width = CHECKS.filter(c => done[c[1]]).length / CHECKS.length * 100 + "%"; $("#prog").textContent = `${CHECKS.length}개 중 ${CHECKS.filter(c => done[c[1]]).length}개 완료. 체크 표시는 이 휴대폰에만 저장됩니다.` };
-$("#checks").innerHTML = CHECKS.map((c, i) => `<label class="chk ${done[c[1]] ? "done" : ""}"><input type="checkbox" data-c="${i}" ${done[c[1]] ? "checked" : ""}><span><span class="sub">${c[0]}</span><h3>${c[1]}</h3>${c[2]}${c[3] ? ` <a target="_blank" rel="noopener" href="${c[3]}">공식 안내</a>` : ""}</span></label>`).join("");
+$("#checks").innerHTML = CHECKS.map((c, i) => `<label class="chk ${done[c[1]] ? "done" : ""}"><input type="checkbox" data-c="${i}" ${done[c[1]] ? "checked" : ""}><span><span class="sub">${c[0]}</span><h3>${c[1]}</h3>${c[2]}${c[3] ? c[3][0] === "#" ? ` <a href="${c[3]}">식당 보기</a>` : ` <a target="_blank" rel="noopener" href="${c[3]}">공식 안내</a>` : ""}</span></label>`).join("");
 $("#checks").addEventListener("change", e => { done[CHECKS[e.target.dataset.c][1]] = e.target.checked; store.set("okinawa-checks", done); e.target.closest(".chk").classList.toggle("done", e.target.checked); prog() });
 $("#phrases").innerHTML = PHRASES.map((p, i) => `<button class="jp" data-p="${i}"><span class="sub">${p[0]}</span><span class="j" lang="ja">${p[1]}</span></button>`).join("");
 
