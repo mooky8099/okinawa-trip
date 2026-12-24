@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0b7f97">
+<meta name="theme-color" content="#ffffff">
 <title>오키나와 가족여행 2027</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b7f97'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%23ffc53d'/%3E%3Cpath d='M0 23q8-6 16 0t16 0v9H0z' fill='%239cf0e0'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/body.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav aria-label="메뉴"><a href="#home">홈</a><a href="#plan">일정</a><a href="#move">이동</a><a href="#prep">준비</a><a href="#say">일본어</a></nav>
+<div class="top"><div class="bar"><a class="brand" href="#home">오키나와 가족여행</a><nav aria-label="메뉴"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>홈</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>일정</a><a href="#move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/></svg>이동</a><a href="#prep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8.5 12l2.5 2.5 4.5-5"/></svg>준비</a><a href="#say"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4z"/></svg>일본어</a></nav></div></div>
 
 <section class="view" id="v-home">
-  <header class="hero" id="hero"><div class="in"><h1>오키나와<br>닷새</h1><p id="dday"></p><p>2027년 5월 26일 수요일 ~ 30일 일요일<br>네 식구, 렌터카 한 대, 섬 하나</p></div></header>
-  <div class="today" id="today" hidden></div>
-  <section class="island" aria-labelledby="isl-h">
-    <div class="ihead"><h2 id="isl-h">섬 위를 달리는 닷새</h2><div class="tabs" id="mtabs" role="group" aria-label="날짜"></div></div>
-    <div class="stage"><canvas id="sea" aria-hidden="true"></canvas><div id="pins"></div>
-      <div class="ctl"><button id="mplay" aria-label="멈추기"></button><button id="mleft" aria-label="왼쪽으로 돌리기"></button><button id="mright" aria-label="오른쪽으로 돌리기"></button><button id="min" aria-label="가까이 보기"></button><button id="mout" aria-label="멀리 보기"></button></div>
-      <button class="card" id="mcard"></button></div>
-    <p class="inote">거리와 건물 크기는 보기 좋게 과장했습니다. 손가락으로 밀면 돌아갑니다.</p>
-  </section>
-  <main class="wide"><h2>하루씩 펼쳐 보기</h2><div class="days" id="days"></div>
-    <h2>먹고 오기</h2><p class="lead">먹은 것은 눌러서 도장을 찍으세요. <span id="ate"></span></p><div class="foods" id="foods"></div>
-    <div class="two"><div><h2>예약 현황</h2><div class="scroll"><table id="booking"></table></div></div>
-    <div><h2>장마와 함께</h2><p>오키나와 장마는 평년 5월 10일 무렵 시작해 6월 하순에 끝납니다. 여행 기간이 장마 한가운데라, 날마다 비 올 때 일정을 따로 만들어 뒀습니다.</p><p class="note">둘째 날(바다)과 셋째 날(수족관)은 통째로 바꿀 수 있습니다. 전날 저녁에 예보를 보고, 파도가 낮은 날을 바다에 쓰세요.</p></div></div>
+  <header class="hero" id="hero"><div class="in"><p id="dday"></p><h1>오키나와 가족여행</h1><p>2027년 5월 26일(수) ~ 30일(일), 4박 5일</p></div></header>
+  <main class="wide">
+    <div class="today" id="today" hidden></div>
+    <section id="nextup"><div class="hd"><h2>곧 챙길 준비</h2><a href="#prep">전체 보기</a></div><ol id="next3"></ol></section>
+    <section><div class="hd"><h2>날짜를 고르면 섬을 달립니다</h2><a href="#plan">상세 일정</a></div>
+      <div class="dates" id="mtabs" role="group" aria-label="날짜"></div>
+      <div class="ride"><div class="stage"><canvas id="sea" aria-hidden="true"></canvas><div id="pins"></div>
+        <div class="ctl"><button id="mplay" aria-label="멈추기"></button><button id="mleft" aria-label="왼쪽으로 돌리기"></button><button id="mright" aria-label="오른쪽으로 돌리기"></button><button id="min" aria-label="가까이 보기"></button><button id="mout" aria-label="멀리 보기"></button></div></div>
+        <div class="rlist"><h3 id="rtitle"></h3><ol id="rows"></ol><div id="rphoto"></div></div></div>
+      <p class="inote">거리와 건물 크기는 보기 좋게 과장했습니다. 모형은 밀어서 돌릴 수 있습니다.</p></section>
+    <section><div class="hd"><h2>이번에 가는 곳</h2></div><div class="rail" id="places" tabindex="0" role="group" aria-label="가는 곳 사진"></div></section>
+    <section><div class="hd"><h2>먹고 올 것</h2><span id="ate"></span></div><div class="foods" id="foods"></div></section>
+    <section class="two"><div><h2>예약 현황</h2><table id="booking"></table></div>
+      <div><h2>비가 오면</h2><p>오키나와 장마는 평년 5월 10일 무렵 시작해 6월 하순에 끝나 여행과 겹칩니다. 날마다 비 올 때 일정을 따로 만들어 뒀습니다.</p><p style="margin-top:12px">둘째 날(바다)과 셋째 날(수족관)은 통째로 바꿀 수 있습니다. 전날 저녁 예보를 보고 파도가 낮은 날을 바다에 쓰세요.</p></div></section>
   </main>
 </section>
 
