@@ -1,6 +1,7 @@
 // 오키나와 섬 모형. three.js로 그리며 `npm run build`로 island.js를 만든다.
 import * as T from "three";
 import Delaunator from "delaunator";
+export { dive, sky, altaz, STAR } from "./wonder.js";
 
 const X = lon => (lon - 127.95) * 89.5, Z = lat => -(lat - 26.47) * 100;
 const pt = ([lat, lon]) => new T.Vector2(X(lon), Z(lat));
@@ -176,6 +177,7 @@ export function mount(canvas, layer, { onPick, pad = () => ({ t: 0, b: 0 }) } = 
   new IntersectionObserver(e => { vis = e[0].isIntersecting; if (vis && !looping) { prev = 0; looping = true; requestAnimationFrame(tick) } }).observe(canvas);
   function tick(t) {
     if (!vis) { looping = false; return }
+    if (document.body.classList.contains("deep")) { prev = 0; requestAnimationFrame(tick); return } // 바닷속이나 별하늘을 보는 동안 쉰다
     const raw = prev ? (t - prev) / 1000 : .016, dt = Math.min(.05, raw), calm = still.matches, ease = k => calm ? 1 : 1 - Math.exp(-dt * k); prev = t; if (!calm) tt += dt;
     if (seen++ > 20 && raw < .5 && raw > .034) { if (++slow === 45 && dpr > 1) { dpr = Math.max(1, dpr * .7); R.setPixelRatio(dpr); size(); slow = 0 } } else if (slow) slow -= .5; // 느린 휴대폰에서는 해상도를 낮춘다
     hour += (wantHour - hour) * ease(1.9); wet += (wantWet - wet) * ease(2); light();

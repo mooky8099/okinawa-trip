@@ -1,5 +1,5 @@
 // 한 번 본 화면과 사진을 저장해 두어, 인터넷이 끊겨도 열리게 한다.
-const C = "okinawa-87ac197f", CORE = ["./", "style.css?v=889988ff", "data.js?v=ebb69b98", "app.js?v=f5899166", "island.js?v=8a8cfd76", "fonts/body.woff2?v=48c0f7e7"];
+const C = "okinawa-a9e053f7", CORE = ["./", "style.css?v=067d65be", "data.js?v=6dbcc514", "app.js?v=6c186f73", "island.js?v=9f5bcaaf", "fonts/body.woff2?v=8ab98d75"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== "photos2").map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

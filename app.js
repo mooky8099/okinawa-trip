@@ -18,7 +18,7 @@ if (swapped) {
   for (const k of ["", "rain"]) [HEAD["1" + k], HEAD["2" + k]] = [HEAD["2" + k], HEAD["1" + k]];
   for (const k of Object.keys(EAT)) { const [d, t] = [k[0], k.slice(2)]; if ("12".includes(d) && t !== "저녁") { EAT[(d === "1" ? 2 : 1) + "-" + t] = EAT[k]; delete EAT[k] } }
 }
-const MORE = { "나하공항 도착": ["move/arrive", "차를 받기까지 순서"], "렌터카 인수": ["move/arrive", "차를 받기까지 순서"], "온나손으로 이동": ["move/toll", "요금소 지나는 법"], "주유와 렌터카 반납": ["move/fuel", "주유하는 법"], "돈키호테 국제거리점": ["eat/donki", "살 것과 세금 환급"], "나하공항": ["eat/refund", "세금 환급 받는 순서"] };
+const MORE = { "푸른 동굴 스노클링": ["dive/reef", "바닷속 미리 들어가 보기"], "츄라우미 수족관": ["dive/tank", "큰 수조 미리 보기"], "나하공항 도착": ["move/arrive", "차를 받기까지 순서"], "렌터카 인수": ["move/arrive", "차를 받기까지 순서"], "온나손으로 이동": ["move/toll", "요금소 지나는 법"], "주유와 렌터카 반납": ["move/fuel", "주유하는 법"], "돈키호테 국제거리점": ["eat/donki", "살 것과 세금 환급"], "나하공항": ["eat/refund", "세금 환급 받는 순서"] };
 /* 큰 사진을 못 받으면 작은 사진으로, 그것도 안 되면 잠시 뒤 한 번 더 */
 document.addEventListener("error", e => { const i = e.target; if (i.tagName !== "IMG" || i.dataset.t === "2") return; const s = i.getAttribute("src"); if (!i.dataset.t) { i.dataset.t = "1"; i.removeAttribute("srcset"); i.src = s + "&s" } else { i.dataset.t = "2"; setTimeout(() => i.src = s.replace("&s", ""), 4000) } }, true);
 
@@ -91,7 +91,7 @@ function plan() {
   $("#swap").hidden = day !== 1 && day !== 2; $("#swapb").textContent = swapped ? "27일과 28일을 원래대로" : "27일과 28일 바꾸기";
   if (!d[wx]) wx = "sun"; $("#alt").hidden = !d.alt; $("#alt").textContent = d.altName || "";
   const list = stopsOf(day, wx), live = trip && day === -left, t = hm(), cur = live ? list.filter(s => s[0] <= t).length - 1 : -2;
-  $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}" id="s${i}" style="--a:${skyAt(hr(s[0]))};--b:${skyAt(hr((list[i + 1] || s)[0]))}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map((k, n) => { const e = SHOPS[k], m = (e.m || [])[0]; return `<li><b>${n ? "" : "추천 "}${e.n}</b> ${e.t}${m ? `<br>${m[0]}${m[2] ? " " + yen(m[2]) : ""}` : ""}${e.p ? `, 네 명 ${e.p[0] === e.p[1] ? yen(e.p[0]) : e.p[0].toLocaleString() + "~" + yen(e.p[1])}` : ""}</li>` }).join("")}</ul><div class="links"><a href="#eat/${day}">메뉴와 가격 보기</a></div>` : ""}${MORE[s[1]] ? `<div class="links"><a href="#${MORE[s[1]][0]}">${MORE[s[1]][1]}</a></div>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
+  $("#stops").innerHTML = list.map((s, i) => { const eat = EAT[day + "-" + s[1]]; const p = (SPOT[s[1]] || [])[1]; return `<li class="stop${i === cur ? " cur" : ""}" id="s${i}" style="--a:${skyAt(hr(s[0]))};--b:${skyAt(hr((list[i + 1] || s)[0]))}"${i === cur ? ' aria-current="time"' : ""}><time>${s[0]}</time><div>${i === cur ? "<em>지금</em>" : live && i === cur + 1 ? "<em>다음</em>" : ""}<h3>${s[1]}</h3><p>${s[2]}</p>${s[3] ? `<div class="links"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s[3])}">지도 열기</a>${s[4] ? `<a target="_blank" rel="noopener" href="${s[4]}">공식 안내</a>` : ""}</div>` : ""}${eat ? `<ul class="eat">${eat.map((k, n) => { const e = SHOPS[k], m = (e.m || [])[0]; return `<li><b>${n ? "" : "추천 "}${e.n}</b> ${e.t}${m ? `<br>${m[0]}${m[2] ? " " + yen(m[2]) : ""}` : ""}${e.p ? `, 네 명 ${e.p[0] === e.p[1] ? yen(e.p[0]) : e.p[0].toLocaleString() + "~" + yen(e.p[1])}` : ""}</li>` }).join("")}</ul><div class="links"><a href="#eat/${day}">메뉴와 가격 보기</a></div>` : ""}${s[1] === "저녁" && day < 3 ? `<div class="links"><a href="#sky/${day}">이날 밤하늘 보기</a></div>` : ""}${MORE[s[1]] ? `<div class="links"><a href="#${MORE[s[1]][0]}">${MORE[s[1]][1]}</a></div>` : ""}${p ? `<figure>${img(p, "(min-width:860px) 560px, 90vw")}${credit(p)}</figure>` : ""}</div></li>` }).join("");
   document.querySelectorAll("[data-day]").forEach(b => b.setAttribute("aria-pressed", b.dataset.day == day));
   $("#sun").setAttribute("aria-pressed", wx == "sun"); $("#rain").setAttribute("aria-pressed", wx == "rain"); $("#alt").setAttribute("aria-pressed", wx == "alt");
 }
@@ -161,8 +161,9 @@ function pick(i) {
   if (i === at) return; const held = $("#cards").contains(document.activeElement) || (document.activeElement === $("#mnext") && i >= cur.length) || (i < 0 && [$("#mprev"), $("#mplay")].includes(document.activeElement)), fresh = at < -1; at = i; const stop = Math.min(i, cur.length - 1); if (model && (stop >= 0 || i < 0)) model.go(stop);
   [...$("#cards").children].forEach((c, n) => { const on = n === i + 1; c.classList.toggle("on", on); c.inert = !on; on && i >= 0 && i < cur.length ? c.setAttribute("aria-current", "step") : c.removeAttribute("aria-current") });
   [...$("#seg").children].forEach((s, n) => s.classList.toggle("on", n <= i)); $("#mprev").disabled = i < 0; $("#mnext").disabled = i >= cur.length;
-  $("#dock").classList.toggle("first", i < 0); const c = $("#cards").children[i + 1]; if (held) { c.tabIndex = -1; c.focus({ preventScroll: true }) }
+  $("#dock").classList.toggle("first", i < 0); $("#isle").style.setProperty("--dk", $("#dock").offsetHeight + "px"); const c = $("#cards").children[i + 1]; if (held) { c.tabIndex = -1; c.focus({ preventScroll: true }) }
   if (!fresh) $("#told").textContent = i >= 0 && i < cur.length ? `${cur[i].time} ${cur[i].s[1]}` : c.querySelector("h2").textContent;
+  wow(i);
   const h = stop < 0 ? 10 : cur[stop].h; $("#isle").classList.toggle("dark", h >= 19 || h < 5);
 }
 $("#cards").addEventListener("scroll", () => { if (want !== null) return; const b = $("#cards"), m = b.scrollLeft; let k = 0, best = 1e9; for (let i = 0; i < b.children.length; i++) { const d = Math.abs(left0(i - 1) - m); if (d < best) { best = d; k = i } } pick(k - 1) }, { passive: true });
@@ -176,16 +177,66 @@ addEventListener("keydown", e => { if (!$("#v-home").classList.contains("on") ||
 addEventListener("resize", () => { if (at >= -1 && $("#v-home").classList.contains("on")) card(at, true) });
 document.addEventListener("visibilitychange", () => document.hidden && stopPlay());
 ride(); if (trip) card(nowCard(), true);
+/* 카드에 맞춰 바닷속이나 별하늘로 가는 문을 띄운다 */
+function doorOf(d, t) { return t === "푸른 동굴 스노클링" ? ["dive/reef", "바닷속으로 뛰어들기"] : t === "츄라우미 수족관" ? ["dive/tank", "수조 앞에 서 보기"] : t === "저녁" && d < 3 ? ["sky/" + d, "이날 밤하늘 보기"] : null }
+function wow(i) { const d = i >= 0 && i < cur.length && !$("#isle").classList.contains("nogl") && doorOf(mday, cur[i].s[1]), a = $("#wow"); a.hidden = !d; if (d) { a.href = "#" + d[0]; a.textContent = d[1] } }
+const lib = () => import("./island.js?v=9f5bcaaf");
+let W = null, under = null;
+async function wonder(kind, n) {
+  const box = $("#won"), sky = kind === "sky", found = store.get("okinawa-found") || {}, real = store.get("okinawa-real") || {}, chips = $("#wchips"), cap = $("#wcap");
+  stopPlay(); if (!box.open) { const r = $("#wow").getBoundingClientRect(); box.style.setProperty("--x", (r.width ? r.left + r.width / 2 : innerWidth / 2) + "px"); box.style.setProperty("--y", (r.width ? r.top + r.height / 2 : innerHeight / 2) + "px"); box.showModal() }
+  if (W && W.stop) W.stop(); const me = W = {}; document.body.classList.add("deep"); box.className = sky ? "sky" : "sea"; $("#wtime").hidden = !sky; $("#wpins").replaceChildren(); $("#wclose").textContent = "돌아가기";
+  const old = $("#wcan"), can = old.cloneNode(); can.className = ""; old.replaceWith(can);
+  const say = (b, p, x = "") => cap.innerHTML = `<b>${b}</b><p>${p}</p>${x}`;
+  const pad = () => innerHeight < 480 && innerWidth > innerHeight ? [innerWidth * .23, 0] : [0, Math.max(0, ($(".wdock").offsetHeight - 10 - $(".wtop").offsetHeight) / 2)];
+  let lb; try { lb = await lib() } catch { say("불러오지 못했습니다", "인터넷이 되는 곳에서 한 번 열어 두면 나중에는 끊겨도 열립니다."); return } if (W !== me) return;
+  if (!sky) {
+    const k = DIVE[n] ? n : "reef", D = DIVE[k], ids = Object.keys(D.l), key = x => k + "-" + x; let hint = null;
+    $("#wt").textContent = D.t;
+    const draw = () => { const c = ids.filter(x => found[key(x)]).length; $("#ws").textContent = c === ids.length ? "모두 찾았습니다" : `${ids.length}가지 가운데 ${c}가지 찾음`; ids.forEach((x, i) => { const b = chips.children[i], f = found[key(x)]; b.textContent = f ? D.l[x][0] : "?"; b.className = f ? "got" : ""; b.setAttribute("aria-label", f ? D.l[x][0] : `아직 못 찾은 것 ${i + 1}, 귀띔 보기`) }) };
+    const tell = x => { const e = D.l[x], q = key(x), first = !found[q]; found[q] = 1; store.set("okinawa-found", found); hint = null; draw(); const done = first && ids.every(y => found[key(y)]);
+      say(e[0] + (e[1] ? ` <span lang="ja">${e[1]}</span>` : ""), e[3] + (done ? `<br><strong>${D.all}</strong>` : ""), trip && x !== "family" ? `<button id="wreal" aria-pressed="${!!real[q]}">${real[q] ? "진짜로 봤음" : "진짜로 봤어요"}</button>` : ""); const r = $("#wreal"); if (r) r.onclick = () => { real[q] = !real[q]; store.set("okinawa-real", real); r.setAttribute("aria-pressed", real[q]); r.textContent = real[q] ? "진짜로 봤음" : "진짜로 봤어요" } };
+    chips.innerHTML = ids.map(() => "<button></button>").join(""); chips.setAttribute("aria-label", "찾을 생물"); [...chips.children].forEach((b, i) => b.onclick = () => { b.scrollIntoView({ block: "nearest", inline: "center" }); const x = ids[i]; if (me.point) me.point(x); if (found[key(x)] || hint === x || !me.point) tell(x); else { hint = x; say("귀띔", D.l[x][2] + " 노란 고리 안을 눌러 보세요.") } });
+    draw(); say(D.o, D.s); try { Object.assign(me, lb.dive(can, k, { onFind: tell, pad })) } catch (e) { console.warn(e); say("이 기기에서는 3D가 열리지 않습니다", "대신 아래 물음표를 누르면 생물 이야기를 읽을 수 있습니다.") }
+  } else {
+    const d = Math.max(0, Math.min(3, +n || 0)), at = m => Date.UTC(2027, 4, 26 + d, 0, m) - 9 * 36e5, inp = $("#wr"), c = clock(), now = c.getUTCHours() * 60 + c.getUTCMinutes(), live = trip && d === -left && now >= 1170 && now <= 1410; let id = "Cru", m = live ? now : 1240;
+    $("#wt").textContent = `5월 ${26 + d}일 밤, 온나손의 하늘`; const T = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+    const look = { s: "남", n: "북", e: "동", w: "서" }, side = a => ["북", "북동", "동", "남동", "남", "남서", "서", "북서"][Math.round(a / 45) % 8];
+    const talk = () => { const t = at(m), s = lb.altaz(lb.STAR.sun, t)[0], q = lb.STAR.cru.map(v => lb.altaz(v, t)), hi = q[0][0], lo = q[3][0], dusk = s > -6 ? "아직 하늘이 밝아 별이 거의 안 보입니다. " : s > -12 ? "밝은 별부터 하나씩 켜지는 때입니다. " : "";
+      if (id === "Cru") say("남십자성", hi < 1 ? "바다 밑으로 내려갔습니다. 시각을 20시 40분쯤으로 돌려 보세요." : dusk + (lo > 0 ? `네 별이 모두 수평선 위에 있습니다. 맨 위 별이 ${hi.toFixed(0)}도, 팔을 뻗어 쥔 주먹 반 개 높이입니다.` : `맨 위 별이 ${hi.toFixed(0)}도 높이에 있고, 맨 아래 별은 바다에 잠겼습니다.`) + " 한국에서는 1년 내내 볼 수 없습니다. 남쪽 바다가 트이고 구름이 없어야 보입니다.");
+      if (id === "Dip") say("북두칠성", dusk + "국자 손잡이의 휜 선을 그대로 이으면 주황색 별 아르크투루스, 더 이으면 하얀 스피카가 나옵니다. 스피카에서 남쪽 바다로 곧장 내려가면 남십자성입니다.");
+      if (id === "Sco") say("전갈자리", dusk + "남동쪽에서 올라옵니다. 붉은 별 안타레스가 심장이고, 밤이 깊을수록 꼬리의 갈고리까지 다 드러납니다.");
+      if (id === "Jup") { const p = lb.altaz(lb.STAR.jup, t); say("목성", p[0] < 1 ? "바다 밑으로 졌습니다." : `${side(p[1])}쪽 하늘에서 가장 밝고 깜빡이지 않는 점입니다. 쌍안경이 있으면 옆에 붙은 달들이 보입니다.`) } };
+    const set = () => { $("#wh").textContent = T(m); inp.setAttribute("aria-valuetext", T(m)); if (me.set) me.set(at(m)); $("#ws").textContent = m < 1230 ? "해는 19시 15분쯤 집니다" : "이 시각 달은 아직 뜨지 않았습니다" };
+    const touch = matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window;
+    chips.setAttribute("aria-label", "찾아볼 별"); chips.innerHTML = Object.keys(SKYT).map(k => `<button data-s="${k}">${SKYT[k]}</button>`).join("") + (touch ? `<button id="wg">하늘에 대고 찾기</button>` : "");
+    const mark = () => chips.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === id));
+    try { Object.assign(me, lb.sky(can, $("#wpins"), { names: SKYN, pad })) } catch (e) { console.warn(e) }
+    inp.value = m; inp.oninput = () => { m = +inp.value; set(); talk() }; chips.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { id = b.dataset.s; if (me.aim) me.aim(id); mark(); talk() });
+    set(); mark(); talk(); if (me.aim) me.aim(id, true); $("#wg") && ($("#wg").onclick = async e => { const b = e.currentTarget; try { const on = await me.gyro(); b.textContent = on ? "손가락으로 보기" : "하늘에 대고 찾기"; if (on) say("휴대폰을 하늘로 들어 보세요", "화면에 보이는 별이 그 방향의 진짜 별입니다. 방향이 어긋나면 휴대폰을 8자로 몇 번 돌려 주세요.") } catch (x) { say("방향을 읽지 못했습니다", x === 1 ? "동작 센서를 허용해야 합니다. 손가락으로 끌어서 볼 수 있습니다." : "이 기기는 방향 센서를 쓸 수 없습니다. 손가락으로 끌어서 보세요.") } });
+  }
+}
+function surface() { if (W && W.stop) W.stop(); W = null; document.body.classList.remove("deep"); if ($("#won").open) $("#won").close() }
+const leave = () => { if (under !== null) history.back(); else location.hash = "" };
+$("#wclose").onclick = leave; $("#won").addEventListener("cancel", e => { e.preventDefault(); leave() });
+
 let loading = false;
 async function island() {
   if (model || loading) return; loading = true;
-  try { const { mount } = await import("./island.js?v=8a8cfd76"); model = mount($("#sea"), $("#pins"), { onPick: i => { stopPlay(); card(i) }, pad: () => ({ t: $(".ttl").offsetHeight + 14, b: matchMedia("(max-height:480px) and (orientation:landscape)").matches ? 14 : $("#dock").offsetHeight + 6 }) }); const k = at; model.setDay(cur, ["in", "", "", "", "out"][mday], wxOf[mday] === "rain"); if (k >= 0) model.go(Math.min(k, cur.length - 1)); $("#isle").classList.add("gl") }
+  try { const { mount } = await lib(); model = mount($("#sea"), $("#pins"), { onPick: i => { stopPlay(); card(i) }, pad: () => ({ t: $(".ttl").offsetHeight + 14, b: matchMedia("(max-height:480px) and (orientation:landscape)").matches ? 14 : $("#dock").offsetHeight + 6 }) }); const k = at; model.setDay(cur, ["in", "", "", "", "out"][mday], wxOf[mday] === "rain"); if (k >= 0) model.go(Math.min(k, cur.length - 1)); $("#isle").classList.add("gl") }
   catch (err) { console.warn(err); $("#isle").classList.add("nogl") }
 }
 
 function route() {
   const [h, n, w, k] = location.hash.slice(1).split("/"), v = ["home", "plan", "eat", "move", "prep", "say", "credits"].includes(h) ? h : "home";
   if ($("#dlg").open) $("#dlg").close();
+  if (h === "dive" || h === "sky") { const first = !document.querySelector(".view.on"); if (first) show("home"); wonder(h, n); return }
+  if (W) { const same = under === location.hash; under = null; surface(); if (same) { seen = location.hash; const a = $("#wow"); if (!a.hidden && v === "home") a.focus({ preventScroll: true }); return } }
+  seen = location.hash; show(v, n, w, k);
+}
+let seen = null;
+addEventListener("click", e => { const a = e.target.closest('a[href^="#dive"],a[href^="#sky"]'); if (a) under = location.hash }, true);
+function show(v, n, w, k) {
   if (v === "plan") { if (DAYS[n]) day = +n; wx = ["sun", "rain", "alt"].includes(w) ? w : wxOf[day] || "sun"; plan() }
   if (v === "eat") { eday = DAYS[n] ? +n : trip ? -left : eday; eat() }
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id == "v-" + v)); document.body.classList.toggle("athome", v === "home");
