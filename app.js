@@ -14,10 +14,11 @@ const headOf = (d, w) => { const h = HEAD[d === 3 && wxOf[4] === "alt" ? "3shuri
 const swapped = !!store.get("okinawa-swap");
 if (swapped) {
   const [a, b] = [DAYS[1], DAYS[2]], da = a.d; a.d = b.d; b.d = da; DAYS[1] = b; DAYS[2] = a;
+  for (const w of ["sun", "rain"]) { const [x, y] = [a, b].map(d => d[w].find(s => s[1] === "저녁")); [x[2], y[2]] = [y[2], x[2]] }
   for (const k of ["", "rain"]) [HEAD["1" + k], HEAD["2" + k]] = [HEAD["2" + k], HEAD["1" + k]];
   for (const k of Object.keys(EAT)) { const [d, t] = [k[0], k.slice(2)]; if ("12".includes(d) && t !== "저녁") { EAT[(d === "1" ? 2 : 1) + "-" + t] = EAT[k]; delete EAT[k] } }
 }
-const MORE = { "나하공항 도착": ["move/arrive", "차를 받기까지 순서"], "렌터카 인수": ["move/arrive", "차를 받기까지 순서"], "온나손으로 이동": ["move/toll", "요금소 지나는 법과 좌측통행"], "주유와 렌터카 반납": ["move/fuel", "주유하는 법"], "돈키호테 국제거리점": ["eat/donki", "살 것과 세금 환급"], "나하공항": ["eat/refund", "세금 환급 받는 순서"] };
+const MORE = { "나하공항 도착": ["move/arrive", "차를 받기까지 순서"], "렌터카 인수": ["move/arrive", "차를 받기까지 순서"], "온나손으로 이동": ["move/toll", "요금소 지나는 법"], "주유와 렌터카 반납": ["move/fuel", "주유하는 법"], "돈키호테 국제거리점": ["eat/donki", "살 것과 세금 환급"], "나하공항": ["eat/refund", "세금 환급 받는 순서"] };
 /* 큰 사진을 못 받으면 작은 사진으로, 그것도 안 되면 잠시 뒤 한 번 더 */
 document.addEventListener("error", e => { const i = e.target; if (i.tagName !== "IMG" || i.dataset.t === "2") return; const s = i.getAttribute("src"); if (!i.dataset.t) { i.dataset.t = "1"; i.removeAttribute("srcset"); i.src = s + "&s" } else { i.dataset.t = "2"; setTimeout(() => i.src = s.replace("&s", ""), 4000) } }, true);
 
@@ -68,7 +69,7 @@ foods();
 let eday = 0;
 const gmap = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, yen = n => n.toLocaleString() + "엔", man = n => { const w = Math.round(n * 8.2 / 1000) / 10; return w + "만 원" };
 const four = p => p[0] === p[1] ? `${yen(p[0])} (약 ${man(p[0])})` : `${p[0].toLocaleString()}~${yen(p[1])} (약 ${man(p[0]).replace(" 원", "")}~${man(p[1])})`;
-const shop = k => { const s = SHOPS[k]; return `<p class="sub">${s.t}</p><p>${s.w}</p>${s.m ? `<table class="menu"><tbody>${s.m.map(m => `<tr><td>${m[0]}<small lang="ja">${m[1]}</small></td><td>${m[2] ? yen(m[2]) : ""}</td></tr>`).join("")}</tbody></table>` : ""}${s.p ? `<p class="four"><b>네 명 ${four(s.p)}</b><span>${s.o}</span></p><p class="base">${s.b}</p>` : ""}<div class="links">${s.r ? `<a target="_blank" rel="noopener" href="${s.r}">예약하기</a>` : ""}<a target="_blank" rel="noopener" href="${gmap(s.j)}">지도 열기</a></div>` };
+const shop = k => { const s = SHOPS[k]; return `<p class="sub">${s.t}</p><p>${(eday === 0 && wxOf[0] === "alt" && s.wa) || s.w}</p>${s.m ? `<table class="menu"><tbody>${s.m.map(m => `<tr><td>${m[0]}<small lang="ja">${m[1]}</small></td><td>${m[2] ? yen(m[2]) : ""}</td></tr>`).join("")}</tbody></table>` : ""}${s.p ? `<p class="four"><b>네 명 ${four(s.p)}</b><span>${s.o}</span></p><p class="base">${s.b}</p>` : ""}<div class="links">${s.r ? `<a target="_blank" rel="noopener" href="${s.r}">예약하기</a>` : ""}<a target="_blank" rel="noopener" href="${gmap(s.j)}">지도 열기</a></div>` };
 const mealsOf = d => stopsOf(d, wxOf[d] || "sun").filter(s => EAT[d + "-" + s[1]]);
 function eat() {
   document.querySelectorAll("[data-e]").forEach(b => b.setAttribute("aria-pressed", b.dataset.e == eday));
